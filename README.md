@@ -14,3 +14,17 @@ Zadanie 1B - Symulacja komunikacji klient–serwer TCP w sytuacji, gdy odbiorca 
 ```bash
 cd zad1
 ./run.sh
+```
+
+## Zawartość repozytorium do zadania 2B
+
+* `udp_client.c` - kod źródłowy klienta w języku C (wysyłanie datagramów)
+* `udp_server.py` - kod źródłowy serwera w języku python (odbieranie datagramów, odsiewanie duplikatów, odsyłanie ACK)
+* `run.sh` - skrypt automatyzujący budowanie obrazów, uruchomienie kontenerów oraz wykonanie serii pomiarów dla progów strat pakietów 0%, 5%, 15% i 30%.
+
+## Uruchomienie Zadania 2
+
+```bash
+cd zad2
+./run.sh
+```

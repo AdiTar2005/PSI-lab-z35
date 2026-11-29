@@ -56,6 +56,7 @@ Niezawodność transmisji nad protokołem UDP zrealizowaliśmy w funkcji \texttt
     \item \textbf{Weryfikacja odpowiedzi:} Po odebraniu datagramu zwrotnego klient porównuje jego treść z oczekiwanym ciągiem \texttt{"ACK <sid> <seq>"}. Dopiero po odebraniu zgodnego potwierdzenia przełącza numer sekwencyjny na przeciwny (\texttt{seq = 1 - seq}).
 \end{itemize}
 
+\newpage
 \begin{lstlisting}
 while (1) {
     memset(buf, '*', DGRAMSIZE);
@@ -179,7 +180,7 @@ Przebieg eksperymentu zautomatyzowaliśmy w skrypcie \texttt{run.sh}, który bud
 \begin{itemize}
     \item \textbf{Pełna niezawodność z wykorzystaniem UDP:} Zastosowanie protokołu naprzemiennego bitu pozwoliło dostarczyć komplet $500$ datagramów w każdym wariancie testowym, nawet przy $30\%$ strat pakietów na interfejsach obu stron.
     \item \textbf{Wpływ dwukierunkowych strat na liczbę retransmisji:} Gubienie pakietów działało zarówno w kierunku do serwera, jak i z powrotem, przez co blisko połowa wszystkich retransmisji wynikała ze straty samego potwierdzenia. Świadczy o tym liczba duplikatów po stronie serwera ($20$ duplikatów przy $56$ retransmisjach dla strat $5\%$, $84$ przy $194$ dla strat $15\%$ oraz $225$ przy $465$ dla strat $30\%$).
-    \item \textbf{Spadek wydajności protokołu naprzemiennego bitu przy stratach:} Bez gubienia pakietów transmisja trwała zaledwie $0{,}021\text{ s}$. Wprowadzenie strat spowodowało gwałtowny spadek przepustowości (do $10{,}54\text{ KB/s}$ przy $30\%$ strat z $11\ 647{,}95\text{ KB/s}$ przy $0\%$ strat). Jest to spowodowane tym, że nadawca wysyła tylko jeden datagram naraz i po każdym zagubieniu musi odczekać pełny limit czasu ($50\text{ ms}$), zanim ponowi wysyłkę.
+    \item \textbf{Spadek wydajności protokołu naprzemiennego bitu przy stratach:} Bez gubienia pakietów ($0\%$) transmisja trwała zaledwie $0{,}021\text{ s}$ przy przepustowości $11\,647{,}95\text{ KB/s}$. Już wprowadzenie niewielkich strat na poziomie $5\%$ robi kolosalną różnicę, ponieważ czas przesyłu wydłużył się do $2{,}887\text{ s}$, a przepustowość spadła do $86{,}59\text{ KB/s}$. Przy dalszym zwiększeniu strat do $30\%$ czas wykonania wzrósł aż do $23{,}724\text{ s}$, a przepustowość spadła do $10{,}54\text{ KB/s}$. Jest to spowodowane tym, że nadawca wysyła tylko jeden datagram naraz i po każdym zagubieniu musi odczekać pełny limit czasu ($50\text{ ms}$), zanim ponowi wysyłkę.
 \end{itemize}
 
 \end{document}
