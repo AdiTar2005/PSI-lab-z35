@@ -4,7 +4,7 @@ Celem projektu jest zaprojektowanie, a następnie zaimplementowanie szyfrowanego
 
 ### Wymagania projektowe
 Protokół powinien umożliwiać:
-- Komunikację serwera z wieloma klientami jednocześnie (liczba klientów powinna być wskazywana przez użytkownika protokołu, który jest serwerem), w przypadku osiągnięcia limitu klientów nastęþni będą odrzucani, aż do zwolnienia się miejsca
+- Komunikację serwera z wieloma klientami jednocześnie (liczba klientów powinna być wskazywana przez użytkownika protokołu, który jest serwerem), w przypadku osiągnięcia limitu klientów następni będą odrzucani, aż do zwolnienia się miejsca
 - Szyfrowaną wymianę wiadomości między serwerem a klientami
 - Zakończenie komunikacji na żądanie serwera lub klienta
 
@@ -18,7 +18,7 @@ Projekt dopuszcza pewną dowolność i nie wszystko jest doprecyzowane. Przy pro
 - Wiadomość ServerHello jest wysyłana 1 min przed faktycznym zakończeniem połączenia przez serwer z uwagi na bezczynność klienta
 
 
-## Stuktura wiadomości
+## Struktura wiadomości
 W ramach komunikacji klient-serwer istnieją 4 typy komunikatów. Każda wiadomość rozpoczyna się nagłówkiem składającym się z pola **typu** (1B) oraz pola **długości** (4B, big-endian), określającego liczbę bajtów następujących po tym polu. Wiadomości o nieznanym typie są odrzucane.
 
 Dalsza część wiadomości zależy od etapu komunikacji.
@@ -42,24 +42,21 @@ HMAC obliczany jest ze wszystkich poprzedzających go pól. Zaszyfrowana zawarto
 
 ### Wiadomość z danymi
 
-Flaga **0x00** oznacza chęć przesłania przez dowolną ze stron wiadomości zawierającej dane. Taką wiadomość można przesłać dopiero po poprawnej inicjalizacji połączenia. Bez inicjalizacji lub po zakończeniu połączenia wiadomości z tą flagą są odrzucane.
-
-
-
+Typ **0x00** oznacza wiadomość zawierającą dane, którą może wysłać dowolna ze stron. Taką wiadomość można przesłać dopiero po poprawnej inicjalizacji połączenia. Bez inicjalizacji lub po zakończeniu połączenia wiadomości tego typu są odrzucane.
 
 ### ClientHello
-Flaga **0x01**
+Typ **0x01**
 Komunikat ten wysyłany jest jako chęć inicjalizacji połączenia z serwerem.
 
 
 ### ServerHello
-Flaga **0x02**/**0x03**
+Typ **0x02**/**0x03**
 Komunikat ten wysyłany jest jako odpowiedź serwera na chęć inicjalizacji połączenia ze strony klienta lub jako informacja dla klienta o zakończeniu połączenia w przypadku dalszej bezczynności.
 
-Komunikat ten dla połączonego klienta stanowi przypomnienie natomiast dla klienta chcącego dopiero nawiązać połączenie stanowi odpowiedź pozwalającą wyznaczyć klucz publiczny serwera. O rodzaju komunikatu ServerHello informuje rodzaj flagi **0x02** dla potwierdzenia inicjalizacji, **0x03** dla ostrzeżenia o bezczynności.
+Komunikat ten dla połączonego klienta stanowi przypomnienie natomiast dla klienta chcącego dopiero nawiązać połączenie stanowi odpowiedź pozwalającą otrzymać wartość publiczną serwera B i wyznaczyć wspólny klucz. O rodzaju komunikatu ServerHello informuje wartość pola typu: **0x02** dla potwierdzenia inicjalizacji, **0x03** dla ostrzeżenia o bezczynności.
 
 ### EndSession
-Flaga **0x04**
+Typ **0x04**
 Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być on wysyłany przez dowolną ze stron.
 
 
@@ -79,9 +76,9 @@ Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
 ## Mechanizmy integralności i autentyczności
 Do zapewnienia autentyczności wykorzystany zostanie algorytm HMAC w połączeniu z funkcją skrótu SHA-256.
 
-Klucz zmieszany z ipad doklejony zostaje przed właściwą wiadomością, a następnie całość jest hashowana.
+Klucz poddany operacji XOR z ipad (0x36) doklejony zostaje przed właściwą wiadomością, a następnie całość jest hashowana.
 
-Następnie klucz zmieszany z opad doklejany jest przed wartością uzyskaną z kroku poprzedniego, a następnie tak uzyskana wartość jest ponownie hashowana. W ten sposób uzyskiwany jest HMAC, który następnie dołączany jest do właściwej wiadomości.
+Następnie klucz poddany operacji XOR z opad (0x5c) doklejany jest przed wartością uzyskaną z kroku poprzedniego, a następnie tak uzyskana wartość jest ponownie hashowana. W ten sposób uzyskiwany jest HMAC, który następnie dołączany jest do właściwej wiadomości.
 
 ## Scenariusze testów
 W trakcie realizacji projektu zostaną wykonane następujące testy:
