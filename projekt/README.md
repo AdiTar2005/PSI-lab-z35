@@ -40,13 +40,16 @@ Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być o
 ### Wymiana kluczy
 Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
 
-Algorytm ten polega na przesłaniu losowej wartości zpotęgowanej 
-
 ## Mechanizmy integralności i autentyczności
 Do zapewnienia autentyczności wykorzystana wykorzystanie algorytm HMAC w połączeniu z funkcją skrótu SHA-256.
 
 Klucz zmieszany z ipad doklejony zostaje przed właściwą wiadomością, a następnie całość jest hashowana.
 
 Następnie klucz zmieszany z opad doklejany jest przed wartością uzyskaną z kroku poprzedniego, a następnie tak uzyskana wartość jest ponownie hashowana. W ten sposób uzyskiwany jest HMAC, który następnie dołączany jest do właściwej wiadomości.
-## Scenariusze testów
 
+## Scenariusze testów
+W trakcie realizacji projektu zostaną wykonane następujące testy:
+- Testy integralności i autentyczności wiadomości - sprawdzenie, czy wiadomość da się podmienić lub podrobić jej autentyczność
+- Testy wydajnościowe - sprawdzające wydajność zreazliowanego rozwiązania np. max. liczba klientów, którą może obsłużyć serwer, max. przesył itp.
+- Testy jednostkowe - sprawdzające poszczególne funkcje rozwiązania
+- Testy sprawdzające faktyczne zamknięcie połączenia w przypadku braku aktywności ze strony klienta
