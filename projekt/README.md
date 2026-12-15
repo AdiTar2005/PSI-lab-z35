@@ -19,7 +19,7 @@ Projekt dopuszcza pewną dowolność i nie wszystko jest doprecyzowane. Przy pro
 
 
 ## Stuktura wiadomości
-W ramach komunikacji klient-serwer istnieją 4 typy komunikatów. Każda wiadomość rozpoczyna się nagłówkiem składającym się z pola **typu** (1B) oraz pola **długości** (4B, big-endian), określającego liczbę bajtów następujących po tym polu. Wiadomości o nieznanym typie lub długości przekraczającej 64 KiB są odrzucane.
+W ramach komunikacji klient-serwer istnieją 4 typy komunikatów. Każda wiadomość rozpoczyna się nagłówkiem składającym się z pola **typu** (1B) oraz pola **długości** (4B, big-endian), określającego liczbę bajtów następujących po tym polu. Wiadomości o nieznanym typie są odrzucane.
 
 Dalsza część wiadomości zależy od etapu komunikacji.
 
@@ -27,18 +27,18 @@ Dalsza część wiadomości zależy od etapu komunikacji.
 
 | Typ | Długość | A lub B |
 |---|---|---|
-| 1B | 4B | 256B (DH-2048) |
+| 1B | 4B | 4B |
 
 **Po handshake-u (wiadomość z danymi 0x00, ServerHello-przypomnienie 0x03, EndSession 0x04):**
 
-| Typ | Długość | Numer sekwencyjny | IV | Szyfrogram | HMAC |
-|---|---|---|---|---|---|
-| 1B | 4B | 4B | 16B | zmienna | 32B |
+| Typ | Długość | Szyfrogram | HMAC |
+|---|---|---|---|
+| 1B | 4B | zmienna | 32B |
 
 HMAC obliczany jest ze wszystkich poprzedzających go pól. Zaszyfrowana zawartość wiadomości zależy od jej typu:
 - **0x00** - treść wiadomości,
 - **0x03** - czas pozostały do rozłączenia w sekundach (2B),
-- **0x04** - kod powodu zakończenia połączenia (1B).
+- **0x04** - brak (pusta zawartość).
 
 ### Wiadomość z danymi
 
@@ -69,7 +69,9 @@ Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być o
 ## Wykorzystane algorytmy
 
 ### Szyfrowanie wiadomości
-Wiadomości będą szyfrowane i deszyfrowane za pomocą AES z kluczem 128-bitowym co z jednej strony pozwoli na bezpieczną kryptograficznie komunikację, a z drugiej umożliwi względnie dużą prędkość szyfrowania i deszyfrowania z uwagi na symetryczność algorytmu. 
+Wiadomości szyfrowane są algorytmem AES-128 w trybie CTR. Jako algorytm symetryczny AES zapewnia bezpieczną kryptograficznie komunikację, a jednocześnie znacznie większą prędkość szyfrowania i deszyfrowania niż algorytmy asymetryczne.
+
+Kluczem są pierwsze 16 bajtów skrótu SHA-256 wspólnego sekretu uzyskanego z wymiany Diffie-Hellmana. Wartość początkowa licznika tworzona jest z kierunku komunikacji (klient→serwer lub serwer→klient) oraz numeru kolejnej szyfrowanej wiadomości w danym kierunku. Obie strony prowadzą te liczniki niezależnie, więc nie są one przesyłane w wiadomości. Liczniki są zerowane przy każdym nawiązaniu sesji.
 
 ### Wymiana kluczy
 Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
