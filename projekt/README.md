@@ -36,6 +36,7 @@ Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być o
 ## Wykorzystane algorytmy
 
 ### Szyfrowanie wiadomości
+Wiadomości będą szyfrowane i deszyfrowane za pomocą AES z kluczem 128-bitowym co z jednej strony pozwoli na bezpieczną kryptograficznie komunikację, a z drugiej umożliwi względnie dużą prędkość szyfrowania i deszyfrowania z uwagi na symetryczność algorytmu. 
 
 ### Wymiana kluczy
 Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
