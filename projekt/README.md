@@ -48,6 +48,10 @@ Typ **0x00** oznacza wiadomość zawierającą dane, którą może wysłać dowo
 Typ **0x01**
 Komunikat ten wysyłany jest jako chęć inicjalizacji połączenia z serwerem.
 
+Przy wysłaniu tego komunikatu przy pełnym serwerze klient nie uzyska odpowiedzi - serwer zignoruje takie zapytanie. 
+
+Przy wysłaniu ClientHello w trakcie sesji serwer po odebraniu takiego komunikatu odświeża licznik zakończenia połączenia z uwagi na bezczynność klienta. 
+
 
 ### ServerHello
 Typ **0x02**/**0x03**
@@ -62,6 +66,20 @@ Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być o
 
 ## Komunikacja klient-serwer
 
+### Przykładowy scenariusz
+Parametry: g = 3, p = 19, a = 6 (klient), b = 13 (serwer).
+
+| Krok | Wiadomość (hex) | Opis |
+|---|---|---|
+| 1. K→S ClientHello | `01 00000004 00000007` | A = 3⁶ mod 19 = 7 |
+| 2. S→K ServerHello | `02 00000004 0000000E` | B = 3¹³ mod 19 = 14 |
+| 3. Klucz | – | s = 14⁶ mod 19 = 7¹³ mod 19 = 7; K = SHA-256(`00000007`)[0..15] = `1561ade0621c5acf44b780521f95a1e0` |
+| 4. K→S Dane | `00 00000023 ab58bf ccd02231…2622c49d` | „Hej” zaszyfrowane AES-CTR, następnie HMAC (encrypt-then-MAC) |
+| 5. S→K ServerHello-przypomnienie | `03 00000022 ee83 d17fd8fd…29e05c70` | po 4 min bezczynności, 60 s do rozłączenia |
+| 6. K→S EndSession | `04 00000020 b30043e2…86ed7972` | brak treści, tylko HMAC; obie strony zamykają połączenie |
+
+Odbiorca najpierw weryfikuje HMAC, a dopiero potem odszyfrowuje wiadomość. Wiadomości z niepoprawnym HMAC są odrzucane.
+
 
 ## Wykorzystane algorytmy
 
@@ -70,19 +88,53 @@ Wiadomości szyfrowane są algorytmem AES-128 w trybie CTR. Jako algorytm symetr
 
 Kluczem są pierwsze 16 bajtów skrótu SHA-256 wspólnego sekretu uzyskanego z wymiany Diffie-Hellmana. Wartość początkowa licznika tworzona jest z kierunku komunikacji (klient→serwer lub serwer→klient) oraz numeru kolejnej szyfrowanej wiadomości w danym kierunku. Obie strony prowadzą te liczniki niezależnie, więc nie są one przesyłane w wiadomości. Liczniki są zerowane przy każdym nawiązaniu sesji.
 
+AES szyfruje 16-bajtowe bloki licznika, a uzyskany strumień klucza jest XOR-owany z treścią wiadomości. Blok licznika (16B, liczby w zapisie big-endian) ma następujący układ:
+
+| Kierunek | Numer wiadomości | Numer bloku w wiadomości |
+|---|---|---|
+| 1B | 7B | 8B |
+
+- **Kierunek** - 0x00 dla klient→serwer, 0x01 dla serwer→klient,
+- **Numer wiadomości** - numer kolejnej szyfrowanej wiadomości w danym kierunku, od 0,
+- **Numer bloku w wiadomości** - numer kolejnego 16-bajtowego bloku w obrębie wiadomości, od 0.
+
+Dzięki rozdzieleniu pól wartość licznika nigdy się nie powtarza, ani między kierunkami, ani między kolejnymi wiadomościami. Przykładowo trzeci blok (nr 2) drugiej wiadomości (nr 1) wysłanej przez serwer ma postać:
+
+```
+01 | 00 00 00 00 00 00 01 | 00 00 00 00 00 00 00 02
+```
+
 ### Wymiana kluczy
 Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
 
+Generator (g) i moduł (p) **NIE** są wartościami bezpiecznymi z kryptograficznego punktu widzenia, a stanowią jedynie demonstrację tego jak działają zabezpieczenia w algorytmie Diffie-Hellmana. Dobrane przez nas wartości to:
+
+$$g = 3$$
+
+$$p = 19$$
+
+W rzeczywistym przypadku należałoby znacznie zwiększyć wartość p, np. zgodnie z https://www.rfc-editor.org/info/rfc3526/#section-3.
+
+
 ## Mechanizmy integralności i autentyczności
 Do zapewnienia autentyczności wykorzystany zostanie algorytm HMAC w połączeniu z funkcją skrótu SHA-256.
+
+Kluczem HMAC jest ten sam klucz, który służy do szyfrowania AES, tj. pierwsze 16 bajtów skrótu SHA-256 wspólnego sekretu uzyskanego z wymiany Diffie-Hellmana.
 
 Klucz poddany operacji XOR z ipad (0x36) doklejony zostaje przed właściwą wiadomością, a następnie całość jest hashowana.
 
 Następnie klucz poddany operacji XOR z opad (0x5c) doklejany jest przed wartością uzyskaną z kroku poprzedniego, a następnie tak uzyskana wartość jest ponownie hashowana. W ten sposób uzyskiwany jest HMAC, który następnie dołączany jest do właściwej wiadomości.
 
+HMAC liczony jest z zaszyfrowanej wiadomości.
+
 ## Scenariusze testów
-W trakcie realizacji projektu zostaną wykonane następujące testy:
-- Testy integralności i autentyczności wiadomości - sprawdzenie, czy wiadomość da się podmienić lub podrobić jej autentyczność
-- Testy wydajnościowe - sprawdzające wydajność zrealizowanego rozwiązania np. max. liczba klientów, którą może obsłużyć serwer, max. przesył itp.
-- Testy jednostkowe - sprawdzające poszczególne funkcje rozwiązania
-- Testy sprawdzające faktyczne zamknięcie połączenia w przypadku braku aktywności ze strony klienta
+Zakłócenia i opóźnienia wprowadzane będą w sieci dockerowej narzędziem `tc netem`, a modyfikacje wiadomości przez proxy TCP między klientem a serwerem.
+
+- **Poprawny przebieg** - przechwycenie sesji w Wiresharku i ręczne odszyfrowanie wiadomości zapisanym kluczem
+- **Modyfikacja w locie** - zmiana bajtu szyfrogramu, nagłówka lub HMAC; wiadomość powinna zostać odrzucona
+- **Zakłócenia sieciowe** - utrata, uszkodzenie i duplikacja pakietów (5-30%); TCP powinien zapewnić poprawne dostarczenie
+- **Opóźnienia klient→serwer** - opóźnienie ruchu (100 ms-5 s), także wiadomość docierająca po upływie limitu bezczynności (powinna zostać odrzucona)
+- **Bezczynność** - przypomnienie po 4 min i rozłączenie po 5 min
+- **Limit klientów** - klient ponad limit nie otrzymuje ServerHello, dopóki nie zwolni się miejsce
+- **Testy wydajnościowe** - maksymalna liczba klientów i przepustowość
+- **Testy jednostkowe** - poszczególne funkcje, z wartościami referencyjnymi z powyższego scenariusza
