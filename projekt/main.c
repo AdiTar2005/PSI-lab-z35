@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <signal.h>
-#include "const/const.h"
-#include "helper/helper.h"
+#include "protocol/protocol.h"
 #include "client/client.h"
 #include "server/server.h"
 
@@ -13,14 +12,7 @@ void stop(int sig)
     running = 0;
 }
 
-int sendMessage(enum MessageType messageType, char *message, int messageLength)
-{
-    (void)messageType;
-    (void)message;
-    (void)messageLength;
-    printNotImplemented(__func__);
-    return 0;
-}
+
 
 int main(int argc, char **argv)
 {
