@@ -54,14 +54,16 @@ Przy wysłaniu ClientHello w trakcie sesji serwer po odebraniu takiego komunikat
 
 
 ### ServerHello
-Typ **0x02**/**0x03**
-Komunikat ten wysyłany jest jako odpowiedź serwera na chęć inicjalizacji połączenia ze strony klienta lub jako informacja dla klienta o zakończeniu połączenia w przypadku dalszej bezczynności.
+Typ **0x02**
+Komunikat ten wysyłany jest jako odpowiedź serwera na chęć inicjalizacji połączenia ze strony klienta.
 
-Komunikat ten dla połączonego klienta stanowi przypomnienie natomiast dla klienta chcącego dopiero nawiązać połączenie stanowi odpowiedź pozwalającą otrzymać wartość publiczną serwera B i wyznaczyć wspólny klucz. O rodzaju komunikatu ServerHello informuje wartość pola typu: **0x02** dla potwierdzenia inicjalizacji, **0x03** dla ostrzeżenia o bezczynności.
+Komunikat ten dla klienta chcącego dopiero nawiązać połączenie stanowi odpowiedź pozwalającą otrzymać wartość publiczną serwera B i wyznaczyć wspólny klucz.
 
 ### EndSession
-Typ **0x04**
+Typ **0x03**
 Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być on wysyłany przez dowolną ze stron.
+
+Treść komunikatu EndSession w przeciwieństwie do ClientHello oraz ServerHello jest zaszyfrowana i wymaga zdeszyfrowania przez odbiorcę.
 
 
 ## Komunikacja klient-serwer
@@ -107,11 +109,7 @@ Dzięki rozdzieleniu pól wartość licznika nigdy się nie powtarza, ani międz
 ### Wymiana kluczy
 Do wymiany kluczy posłuży algorytm Diffie-Hellmana.
 
-Generator (g) i moduł (p) **NIE** są wartościami bezpiecznymi z kryptograficznego punktu widzenia, a stanowią jedynie demonstrację tego jak działają zabezpieczenia w algorytmie Diffie-Hellmana. Dobrane przez nas wartości to:
-
-$$g = 3$$
-
-$$p = 19$$
+Generator (g) i moduł (p) są wartościami przesyłanymi przez użytkownika chcącego nawiązać połączenie. Wartości przesyłane nie muszą być bezpieczne kryptograficznie i może stanowić to podatność w tworzonym protokole co jest świadomą decyzją, gdyż nie chcemy hardcodować wartości p i q.
 
 W rzeczywistym przypadku należałoby znacznie zwiększyć wartość p, np. zgodnie z https://www.rfc-editor.org/info/rfc3526/#section-3.
 
