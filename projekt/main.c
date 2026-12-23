@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include <signal.h>
+#include <malloc.h>
+#include <string.h>
 #include "protocol/protocol.h"
 #include "client/client.h"
 #include "server/server.h"
+#include "helper/helper.h"
 
 volatile sig_atomic_t running = 1;
 
@@ -17,15 +20,53 @@ int main(int argc, char **argv)
     (void)argc;
     (void)argv;
 
-    signal(SIGINT, stop);
+    char *input = malloc(sizeof *input * 256);
+
+    struct sigaction sa = {0};
+    sa.sa_handler = stop;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, NULL);
+    char *message = malloc(sizeof *message * 256);
 
     while (running)
     {
+        if (fgets(input, 256, stdin) == NULL)
+            break;
+        input[strcspn(input, "\n")] = '\0';
+
+        if (isCommand(START_SERVER, input))
+        {
+            startServer();
+        }
+        else if (isCommand(START_CLIENT, input))
+        {
+            startClient(0, 0);
+        }
+        else if (isCommand(SEND, input))
+        {
+            printf("Contents: ");
+            readInputWithoutNewline(message, 256);
+            if (strlen(message) == 0)
+            {
+                printf("No message was provided.\n");
+                continue;
+            }
+            sendMessage(MESSAGE, message, strlen(message));
+        }
+        else if (isCommand(CLOSE, input))
+        {
+            // TODO: If server/client is running -> Close server/client, Otherwise print warning message.
+            closeClient();
+            closeServer();
+        }
+        else
+        {
+            continue;
+        }
+        printf("%s\n", input);
     }
     printf("\n");
-    startServer();
-    startClient(0, 0);
-    sendMessage(MESSAGE, "ala ma kota", 11);
     printf("End!\n");
 
     return 0;

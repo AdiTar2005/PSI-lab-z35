@@ -3,4 +3,14 @@
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
 
+enum Command
+{
+    START_SERVER,
+    START_CLIENT,
+    CLOSE,
+    SEND,
+};
+
 void printNotImplemented(const char *func);
+void readInputWithoutNewline(char *input, int inputSize);
+bool isCommand(enum Command command, char *input);
