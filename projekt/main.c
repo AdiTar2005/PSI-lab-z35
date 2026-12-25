@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include<stdlib.h>
 #include <signal.h>
 #include <malloc.h>
 #include <string.h>
@@ -19,6 +20,10 @@ int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
+    int port = 8080;
+    if (argc == 2) {
+        port = atoi(argv[1]);
+    }
 
     char *input = malloc(sizeof *input * 256);
 
@@ -38,10 +43,14 @@ int main(int argc, char **argv)
         trimNewline(input);
         if (isCommand(START_SERVER, input))
         {
-            startServer();
+            startServer(&port);
         }
         else if (isCommand(START_CLIENT, input))
         {
+            if (isServerRunning()) {
+                printf("Server already running on this machine!\n");
+                continue;
+            }
             startClient(0, 0);
         }
         else if (isCommand(SEND, input))
@@ -65,7 +74,6 @@ int main(int argc, char **argv)
         {
             continue;
         }
-        printf("%s\n", input);
     }
     printf("\n");
     printf("End!\n");
