@@ -29,12 +29,13 @@ int main(int argc, char **argv)
     sigaction(SIGINT, &sa, NULL);
     char *message = malloc(sizeof *message * 256);
 
+    printInstructions();
+
     while (running)
     {
         if (fgets(input, 256, stdin) == NULL)
             break;
-        input[strcspn(input, "\n")] = '\0';
-
+        trimNewline(input);
         if (isCommand(START_SERVER, input))
         {
             startServer();
