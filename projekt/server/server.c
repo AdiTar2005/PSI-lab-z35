@@ -1,14 +1,151 @@
 #include "server.h"
 #include "../helper/helper.h"
+#include <sys/socket.h>
+#include <stdio.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <string.h>
+#include <poll.h>
 
-int startServer()
+#define DEFAULT_PORT 8080
+#define LISTEN_QUEUE_SIZE 256
+#define MAX_CLIENTS 256
+#define FIRST_CLIENT 2
+
+static struct pollfd fds[FIRST_CLIENT + MAX_CLIENTS] = {
+    {.fd = STDIN_FILENO, .events = POLLIN},
+    {.fd = -1, .events = POLLIN},
+};
+static int nfds = FIRST_CLIENT;
+
+bool isServerRunning(void)
 {
-    printNotImplemented(__func__);
+    return getServerSocket() != -1;
+}
+
+struct pollfd *getFds(void)
+{
+    return fds;
+}
+
+int getFdsSize(void)
+{
+    return nfds;
+}
+
+int getServerSocket(void)
+{
+    return fds[1].fd;
+}
+
+void setServerSocket(int fd)
+{
+    fds[1].fd = fd;
+}
+
+int startServer(int *PORT)
+{
+    if (getServerSocket() != -1)
+    {
+        printf("Address already in use!");
+        return -1;
+    }
+
+    int port = (PORT != NULL) ? *PORT : DEFAULT_PORT;
+
+    int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    setServerSocket(serverSocket);
+    if (serverSocket == -1)
+    {
+        perror("socket");
+        return -1;
+    }
+
+    int opt = 1;
+    setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof opt);
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    if (bind(serverSocket, (struct sockaddr *)&addr, sizeof(addr)) == -1)
+    {
+        perror("bind");
+        close(serverSocket);
+        setServerSocket(-1);
+        return -1;
+    }
+
+    if (listen(serverSocket, LISTEN_QUEUE_SIZE) == -1)
+    {
+        perror("listen");
+        close(serverSocket);
+        setServerSocket(-1);
+        return -1;
+    }
     return 0;
 }
 
-int closeServer()
+int closeServer(void)
 {
-    printNotImplemented(__func__);
+    if (!isServerRunning())
+    {
+        printf("Server not started.\n");
+        return -1;
+    }
+
+    for (int i = FIRST_CLIENT; i < nfds; i++)
+    {
+        close(fds[i].fd);
+    }
+    close(getServerSocket());
+    fds[1].fd = -1;
+    nfds = FIRST_CLIENT;
     return 0;
+}
+
+int acceptClient(void)
+{
+    int client = accept(getServerSocket(), NULL, NULL);
+    if (client == -1)
+    {
+        perror("accept");
+        return -1;
+    }
+    if (nfds == FIRST_CLIENT + MAX_CLIENTS)
+    {
+        close(client);
+        return -1;
+    }
+    fds[nfds].fd = client;
+    fds[nfds].events = POLLIN;
+    fds[nfds].revents = 0;
+    nfds++;
+    return 0;
+}
+
+void handleClients(void)
+{
+    for (int i = nfds - 1; i >= FIRST_CLIENT; i--)
+    {
+        if (fds[i].revents == 0)
+            continue;
+
+        char buffer[1024];
+        ssize_t n = recv(fds[i].fd, buffer, sizeof buffer, 0);
+        if (n <= 0)
+        {
+            close(fds[i].fd);
+            fds[i] = fds[nfds - 1];
+            nfds--;
+            printf("Client disconnected.\n");
+        }
+        else
+        {
+            printf("Received %zd bytes.\n", n);
+        }
+    }
 }

@@ -11,7 +11,14 @@ void printNotImplemented(const char *func)
 void readInputWithoutNewline(char *input, int inputSize)
 {
     fgets(input, inputSize, stdin);
-    input[strcspn(input, "\n")] = '\0';
+    trimNewline(input);
+}
+
+void printInstructions(void)
+{
+    printf("Available commands:\n");
+    printf("%ssend%s - Send a message\n", BOLD, RESET);
+    printf("%sclose%s - Close the application\n", BOLD, RESET);
 }
 
 bool isCommand(enum Command command, char *input)
@@ -32,5 +39,18 @@ bool isCommand(enum Command command, char *input)
     {
         return strcmp(input, "close") == 0;
     }
+    else if (command == SERVER)
+    {
+        return strcmp(input, "server") == 0;
+    }
+    else if (command == CLIENT)
+    {
+        return strcmp(input, "client") == 0;
+    }
     return false;
+}
+
+void trimNewline(char *str)
+{
+    str[strcspn(str, "\n")] = '\0';
 }
