@@ -3,6 +3,7 @@
 #include <signal.h>
 #include <malloc.h>
 #include <string.h>
+#include <poll.h>
 #include "protocol/protocol.h"
 #include "client/client.h"
 #include "server/server.h"
@@ -75,8 +76,26 @@ int main(int argc, char **argv)
         startClient(19, 3);
     }
 
+    struct pollfd *fds = getFds();
+
     while (running)
     {
+        if (poll(getFds(), getFdsSize(), -1) == -1)
+        {
+            continue;
+        };
+        handleClients();
+
+        if (fds[1].revents & POLLIN)
+        {
+            acceptClient();
+        }
+
+        if (!(fds[0].revents & (POLLIN | POLLHUP)))
+        {
+            continue;
+        }
+
         if (fgets(input, 256, stdin) == NULL)
             break;
         trimNewline(input);
@@ -102,6 +121,7 @@ int main(int argc, char **argv)
             {
                 closeClient();
             }
+            break;
         }
         else
         {
