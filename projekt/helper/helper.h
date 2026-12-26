@@ -1,5 +1,5 @@
 #pragma once
-#include<stdbool.h>
+#include <stdbool.h>
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
@@ -10,6 +10,8 @@ enum Command
     START_CLIENT,
     CLOSE,
     SEND,
+    SERVER,
+    CLIENT,
 };
 
 void printNotImplemented(const char *func);

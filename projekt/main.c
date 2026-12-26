@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include<stdlib.h>
+#include <stdlib.h>
 #include <signal.h>
 #include <malloc.h>
 #include <string.h>
@@ -9,6 +9,12 @@
 #include "helper/helper.h"
 
 volatile sig_atomic_t running = 1;
+
+enum Mode
+{
+    MODE_SERVER,
+    MODE_CLIENT
+};
 
 void stop(int sig)
 {
@@ -21,8 +27,32 @@ int main(int argc, char **argv)
     (void)argc;
     (void)argv;
     int port = 8080;
-    if (argc == 2) {
-        port = atoi(argv[1]);
+    enum Mode mode;
+    if (argc >= 2)
+    {
+        char *modeStr = argv[1];
+        if (isCommand(SERVER, modeStr))
+        {
+            mode = MODE_SERVER;
+        }
+        else if (isCommand(CLIENT, modeStr))
+        {
+            mode = MODE_CLIENT;
+        }
+        else
+        {
+            printf("Unkown mode!\n");
+            return -1;
+        }
+    }
+    else
+    {
+        printf("Mode not specified!\n");
+        return -1;
+    }
+    if (argc == 3)
+    {
+        port = atoi(argv[2]);
     }
 
     char *input = malloc(sizeof *input * 256);
@@ -36,24 +66,22 @@ int main(int argc, char **argv)
 
     printInstructions();
 
+    if (mode == MODE_SERVER)
+    {
+        startServer(&port);
+    }
+    else if (mode == MODE_CLIENT)
+    {
+        startClient(19, 3);
+    }
+
     while (running)
     {
         if (fgets(input, 256, stdin) == NULL)
             break;
         trimNewline(input);
-        if (isCommand(START_SERVER, input))
-        {
-            startServer(&port);
-        }
-        else if (isCommand(START_CLIENT, input))
-        {
-            if (isServerRunning()) {
-                printf("Server already running on this machine!\n");
-                continue;
-            }
-            startClient(0, 0);
-        }
-        else if (isCommand(SEND, input))
+
+        if (isCommand(SEND, input))
         {
             printf("Contents: ");
             readInputWithoutNewline(message, 256);
@@ -66,9 +94,14 @@ int main(int argc, char **argv)
         }
         else if (isCommand(CLOSE, input))
         {
-            // TODO: If server/client is running -> Close server/client, Otherwise print warning message.
-            closeClient();
-            closeServer();
+            if (mode == MODE_SERVER)
+            {
+                closeServer();
+            }
+            else if (mode == MODE_CLIENT)
+            {
+                closeClient();
+            }
         }
         else
         {

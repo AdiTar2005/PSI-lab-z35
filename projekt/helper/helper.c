@@ -17,8 +17,6 @@ void readInputWithoutNewline(char *input, int inputSize)
 void printInstructions(void)
 {
     printf("Available commands:\n");
-    printf("%sstart server%s - Start the server\n", BOLD, RESET);
-    printf("%sstart client%s - Start the client\n", BOLD, RESET);
     printf("%ssend%s - Send a message\n", BOLD, RESET);
     printf("%sclose%s - Close the application\n", BOLD, RESET);
 }
@@ -40,6 +38,14 @@ bool isCommand(enum Command command, char *input)
     else if (command == CLOSE)
     {
         return strcmp(input, "close") == 0;
+    }
+    else if (command == SERVER)
+    {
+        return strcmp(input, "server") == 0;
+    }
+    else if (command == CLIENT)
+    {
+        return strcmp(input, "client") == 0;
     }
     return false;
 }
