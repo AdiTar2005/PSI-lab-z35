@@ -42,9 +42,6 @@ int main(int argc, char **argv)
     char *input = malloc(sizeof *input * 256);
     char *message = malloc(sizeof *message * 256);
 
-    printInstructions();
-    printf("--- WAITING FOR INPUT ---\n");
-
     if (mode == MODE_SERVER)
     {
         if (startServer(&port) == -1)
@@ -61,6 +58,9 @@ int main(int argc, char **argv)
         }
         printf("CLIENT\n");
     }
+    
+    printInstructions();
+    printf("--- WAITING FOR INPUT ---\n");
 
     struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getServerFds();
 
@@ -108,12 +108,16 @@ int main(int argc, char **argv)
 
                 for (int i = 2; i < getFdsSize(); i++)
                 {
-                    printf("[%d] Client %d\n", i - 1, i - 1);
+                    printf("[%d] Client %d\n", getClientId(i), getClientId(i));
                 }
-
-                fgets(input, 4, stdin); // MAX_CLIENTS = 256
-                input += 1;
-                int clientId = atoi(input);
+                readInputWithoutNewline(input, 256);
+                int clientId;
+                if (sscanf(input, "%d", &clientId) != 1)
+                {
+                    printf("Invalid client number!\n");
+                    continue;
+                }
+                int clientIndex = (clientId == 0) ? 0 : getClientIndex(clientId);
                 printf("Contents: ");
                 readInputWithoutNewline(message, 256);
                 if (strlen(message) == 0)
@@ -121,7 +125,7 @@ int main(int argc, char **argv)
                     printf("No message was provided.\n");
                     continue;
                 }
-                sendServerMessage(clientId, MESSAGE, message, strlen(message));
+                sendServerMessage(clientIndex, MESSAGE, message, strlen(message));
             }
             else
             {

@@ -70,11 +70,13 @@ int handleServer(void)
     if (fds[1].revents == 0)
         return 0;
 
-    char buffer[1024];
-    ssize_t n = recv(fds[1].fd, buffer, sizeof buffer, 0);
+    enum MessageType type;
+    uint32_t messageSize;
+    char message[1024];
+    int n = decodeMessage(fds[1].fd, &type, message, &messageSize);
     if (n <= 0)
     {
-        printf("Server disconnected.\n");
+        printf("--- SERVER DISCONNECTED ---\n");
         closeClient();
         return -1;
     }
@@ -82,8 +84,8 @@ int handleServer(void)
     if (n > 5)
     {
         printf("--- MESSAGE FROM SERVER ---\n");
-        printf("%.*s\n", (int)(n - 5), buffer + 5);
-        printf("--- END OF MESSAGE ---\n");
+        printf("%.*s\n", n - 5, message);
+        printf("--- END OF MESSAGE ---\n\n");
     }
     // printf("Received %zd bytes.\n", n);
     return 0;
@@ -107,17 +109,10 @@ int sendClientMessage(enum MessageType messageType, char *message,
         return -1;
     }
     const int totalLength = 5 + messageLength;
-    unsigned char *data = malloc(sizeof *data * totalLength);
+    unsigned char *data = encodeMessage(messageType, message, messageLength);
     if (data == NULL)
-    {
-        perror("malloc");
         return -1;
-    }
 
-    uint32_t netLength = htonl(messageLength);
-    data[0] = messageType;
-    memcpy(data + 1, &netLength, 4);
-    memcpy(data + 5, message, messageLength);
     int result = sendMessage(clientFd, data, totalLength);
     free(data);
     return result;

@@ -1,4 +1,5 @@
 #pragma once
+#include <inttypes.h>
 
 enum MessageType
 {
@@ -15,3 +16,5 @@ enum Mode
 };
 
 int sendMessage(int fd, void *data, int dataLength);
+void *encodeMessage(enum MessageType messageType, char *message, int messageLength);
+int decodeMessage(int fd, enum MessageType *type, char *message, uint32_t *messageSize);

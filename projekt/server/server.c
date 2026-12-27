@@ -19,6 +19,8 @@ static struct pollfd fds[FIRST_CLIENT + MAX_CLIENTS] = {
     {.fd = -1, .events = POLLIN},
 };
 static int nfds = FIRST_CLIENT;
+static int clientIds[FIRST_CLIENT + MAX_CLIENTS];
+static int nextClientId = 1;
 
 bool isServerRunning(void)
 {
@@ -33,6 +35,21 @@ struct pollfd *getServerFds(void)
 int getFdsSize(void)
 {
     return nfds;
+}
+
+int getClientId(int fdIndex)
+{
+    return clientIds[fdIndex];
+}
+
+int getClientIndex(int clientId)
+{
+    for (int i = FIRST_CLIENT; i < nfds; i++)
+    {
+        if (clientIds[i] == clientId)
+            return i;
+    }
+    return -1;
 }
 
 int getServerSocket(void)
@@ -124,6 +141,8 @@ int acceptClient(void)
     fds[nfds].fd = client;
     fds[nfds].events = POLLIN;
     fds[nfds].revents = 0;
+    clientIds[nfds] = nextClientId++;
+    printf("--- [CLIENT %d] CONNECTED ---\n", clientIds[nfds]);
     nfds++;
     return 0;
 }
@@ -135,28 +154,26 @@ void handleClients(void)
         if (fds[i].revents == 0)
             continue;
 
-        char buffer[1024];
-        ssize_t n = recv(fds[i].fd, buffer, sizeof buffer, 0);
-        enum MessageType *type = malloc(sizeof *type * 1);
-        uint32_t *messageSize = malloc(sizeof *messageSize * 4);
-        memcpy(messageSize, buffer + 1, 4);
-        memcpy(type, buffer, 1);
+        enum MessageType type;
+        uint32_t messageSize;
+        char message[1024];
+        int n = decodeMessage(fds[i].fd, &type, message, &messageSize);
+
         if (n <= 0)
         {
+            printf("--- [CLIENT %d] DISCONNECTED ---\n", clientIds[i]);
             close(fds[i].fd);
             fds[i] = fds[nfds - 1];
+            clientIds[i] = clientIds[nfds - 1];
             nfds--;
-            printf("Client disconnected.\n");
         }
         else if (n > 5)
         {
-            printf("--- MESSAGE FROM [CLIENT %d] ---\n", i - 1);
-            printf("%.*s\n", (int)(n - 5), buffer + 5);
-            printf("--- END OF MESSAGE ---\n");
+            printf("--- MESSAGE FROM [CLIENT %d] ---\n", clientIds[i]);
+            printf("%.*s\n", n - 5, message);
+            printf("--- END OF MESSAGE ---\n\n");
         }
         // printf("Received %zd bytes.\n", n);
-        free(type);
-        free(messageSize);
     }
 }
 
@@ -176,17 +193,9 @@ int sendServerMessage(int toFdIndex, enum MessageType messageType,
     }
 
     const int totalLength = 5 + messageLength;
-    unsigned char *data = malloc(sizeof *data * totalLength);
+    unsigned char *data = encodeMessage(messageType, message, messageLength);
     if (data == NULL)
-    {
-        perror("malloc");
         return -1;
-    }
-
-    uint32_t netLength = htonl(totalLength);
-    data[0] = messageType;
-    memcpy(data + 1, &netLength, 4);
-    memcpy(data + 5, message, messageLength);
 
     int result = 0;
     int first = (toFdIndex == 0) ? FIRST_CLIENT : toFdIndex;
@@ -196,7 +205,6 @@ int sendServerMessage(int toFdIndex, enum MessageType messageType,
         if (sendMessage(fds[i].fd, data, totalLength) == -1)
             result = -1;
     }
-    (void)result;
     free(data);
-    return 0;
+    return result;
 }
