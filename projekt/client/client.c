@@ -91,26 +91,12 @@ int connectTo(char *ip, char *port)
 
 int sendClientMessage(enum MessageType messageType, char *message, int messageLength)
 {
-    (void)messageType;
-    (void)message;
-    (void)messageLength;
     const int clientFd = fds[1].fd;
     if (clientFd == -1)
     {
         printf("Client not running!\n");
         return -1;
     }
-    int totalLenghtSent = 0;
-    while (totalLenghtSent < messageLength)
-    {
-        ssize_t n = send(clientFd, message + totalLenghtSent, messageLength - totalLenghtSent, MSG_NOSIGNAL);
-        if (n == -1)
-        {
-            perror("send");
-            return -1;
-        }
-        totalLenghtSent += n;
-    }
-
+    sendMessage(clientFd, messageType, message, messageLength);
     return 0;
 }

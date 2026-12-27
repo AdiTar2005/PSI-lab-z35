@@ -14,4 +14,4 @@ enum Mode
     MODE_CLIENT
 };
 
-int sendMessage(enum MessageType messageType, char *message, int messageLength);
+int sendMessage(int fd, enum MessageType messageType, char *message, int messageLength);

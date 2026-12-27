@@ -1,11 +1,18 @@
 #include "protocol.h"
-#include "../helper/helper.h"
+#include <sys/socket.h>
 
-int sendMessage(enum MessageType messageType, char *message, int messageLength)
+int sendMessage(int fd, enum MessageType messageType, char *message, int messageLength)
 {
-    (void)messageType;
-    (void)message;
-    (void)messageLength;
-    printNotImplemented(__func__);
+    int totalLenghtSent = 0;
+    while (totalLenghtSent < messageLength)
+    {
+        ssize_t n = send(fd, message + totalLenghtSent, messageLength - totalLenghtSent, MSG_NOSIGNAL);
+        if (n == -1)
+        {
+            perror("send");
+            return -1;
+        }
+        totalLenghtSent += n;
+    }
     return 0;
 }
