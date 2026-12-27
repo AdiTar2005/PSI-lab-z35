@@ -73,22 +73,34 @@ int main(int argc, char **argv)
     }
     else if (mode == MODE_CLIENT)
     {
-        startClient(19, 3);
+        if (startClient(19, 3, &port) == -1)
+        {
+            return 1;
+        }
     }
 
-    struct pollfd *fds = getFds();
+    struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getFds();
 
     while (running)
     {
-        if (poll(getFds(), getFdsSize(), -1) == -1)
+        int fdsSize = (mode == MODE_CLIENT) ? CLIENT_FDS_SIZE : getFdsSize();
+        if (poll(fds, fdsSize, -1) == -1)
         {
             continue;
         };
-        handleClients();
 
-        if (fds[1].revents & POLLIN)
+        if (mode == MODE_SERVER)
         {
-            acceptClient();
+            handleClients();
+
+            if (fds[1].revents & POLLIN)
+            {
+                acceptClient();
+            }
+        }
+        else if (handleServer() == -1)
+        {
+            break;
         }
 
         if (!(fds[0].revents & (POLLIN | POLLHUP)))
