@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include "helper.h"
 
 void printNotImplemented(const char *func)
@@ -53,4 +54,32 @@ bool isCommand(enum Command command, char *input)
 void trimNewline(char *str)
 {
     str[strcspn(str, "\n")] = '\0';
+}
+
+int readConfig(int argc, char **argv, enum Mode *mode, int *port)
+{
+    if (argc < 2)
+    {
+        printf("No config was provided!\n");
+        return -1;
+    }
+    char *modeStr = argv[1];
+    if (isCommand(SERVER, modeStr))
+    {
+        *mode = MODE_SERVER;
+    }
+    else if (isCommand(CLIENT, modeStr))
+    {
+        *mode = MODE_CLIENT;
+    }
+    else
+    {
+        printf("Unkown mode!\n");
+        return -1;
+    }
+    if (argc >= 3)
+    {
+        *port = atoi(argv[2]);
+    }
+    return 0;
 }

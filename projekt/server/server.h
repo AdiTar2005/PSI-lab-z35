@@ -6,7 +6,7 @@ int startServer(int *port);
 int closeServer(void);
 bool isServerRunning(void);
 int getServerSocket(void);
-struct pollfd *getFds(void);
+struct pollfd *getServerFds(void);
 int getFdsSize(void);
 int acceptClient(void);
 void handleClients(void);

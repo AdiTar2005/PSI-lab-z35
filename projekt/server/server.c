@@ -24,7 +24,7 @@ bool isServerRunning(void)
     return getServerSocket() != -1;
 }
 
-struct pollfd *getFds(void)
+struct pollfd *getServerFds(void)
 {
     return fds;
 }

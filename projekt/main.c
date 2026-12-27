@@ -11,16 +11,19 @@
 
 volatile sig_atomic_t running = 1;
 
-enum Mode
-{
-    MODE_SERVER,
-    MODE_CLIENT
-};
-
 void stop(int sig)
 {
     (void)sig;
     running = 0;
+}
+
+void setInputCallback()
+{
+    struct sigaction sa = {0};
+    sa.sa_handler = stop;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, NULL);
 }
 
 int main(int argc, char **argv)
@@ -29,47 +32,24 @@ int main(int argc, char **argv)
     (void)argv;
     int port = 8080;
     enum Mode mode;
-    if (argc >= 2)
+    if (readConfig(argc, argv, &mode, &port) == -1)
     {
-        char *modeStr = argv[1];
-        if (isCommand(SERVER, modeStr))
-        {
-            mode = MODE_SERVER;
-        }
-        else if (isCommand(CLIENT, modeStr))
-        {
-            mode = MODE_CLIENT;
-        }
-        else
-        {
-            printf("Unkown mode!\n");
-            return -1;
-        }
-    }
-    else
-    {
-        printf("Mode not specified!\n");
         return -1;
-    }
-    if (argc == 3)
-    {
-        port = atoi(argv[2]);
-    }
+    };
+
+    setInputCallback();
 
     char *input = malloc(sizeof *input * 256);
-
-    struct sigaction sa = {0};
-    sa.sa_handler = stop;
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    sigaction(SIGINT, &sa, NULL);
     char *message = malloc(sizeof *message * 256);
 
     printInstructions();
 
     if (mode == MODE_SERVER)
     {
-        startServer(&port);
+        if (startServer(&port) == -1)
+        {
+            return 1;
+        };
     }
     else if (mode == MODE_CLIENT)
     {
@@ -79,7 +59,7 @@ int main(int argc, char **argv)
         }
     }
 
-    struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getFds();
+    struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getServerFds();
 
     while (running)
     {
@@ -121,7 +101,7 @@ int main(int argc, char **argv)
                 printf("No message was provided.\n");
                 continue;
             }
-            sendMessage(MESSAGE, message, strlen(message));
+            sendClientMessage(MESSAGE, message, strlen(message));
         }
         else if (isCommand(CLOSE, input))
         {
