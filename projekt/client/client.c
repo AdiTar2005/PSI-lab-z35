@@ -6,6 +6,8 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <malloc.h>
+#include <memory.h>
 
 #define DEFAULT_PORT 8080
 
@@ -97,6 +99,19 @@ int sendClientMessage(enum MessageType messageType, char *message, int messageLe
         printf("Client not running!\n");
         return -1;
     }
-    sendMessage(clientFd, messageType, message, messageLength);
+    const int totalLength = 5 + messageLength;
+    unsigned char *data = malloc(sizeof *data * totalLength);
+    if (data == NULL) {
+        perror("malloc");
+        return -1;
+    }
+
+    uint32_t netLength = htonl(totalLength);
+    data[0] = messageType;
+    memcpy(data + 1, &netLength, 4);
+    memcpy(data + 5, message, messageLength);
+    int result = sendMessage(clientFd, data, totalLength);
+    (void)result;
+    free(data);
     return 0;
 }

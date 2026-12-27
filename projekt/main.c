@@ -43,6 +43,7 @@ int main(int argc, char **argv)
     char *message = malloc(sizeof *message * 256);
 
     printInstructions();
+    printf("--- WAITING FOR INPUT ---\n");
 
     if (mode == MODE_SERVER)
     {
@@ -50,6 +51,7 @@ int main(int argc, char **argv)
         {
             return 1;
         };
+        printf("SERVER\n");
     }
     else if (mode == MODE_CLIENT)
     {
@@ -57,6 +59,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
+        printf("CLIENT\n");
     }
 
     struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getServerFds();
@@ -119,6 +122,7 @@ int main(int argc, char **argv)
         {
             continue;
         }
+        printf("--- WAITING FOR INPUT ---\n");
     }
     printf("\n");
     printf("End!\n");

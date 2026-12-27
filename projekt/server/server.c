@@ -145,6 +145,7 @@ void handleClients(void)
         }
         else
         {
+            printf("%s\n", buffer + 5);
             printf("Received %zd bytes.\n", n);
         }
     }
