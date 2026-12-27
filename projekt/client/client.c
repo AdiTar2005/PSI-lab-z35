@@ -88,3 +88,29 @@ int connectTo(char *ip, char *port)
     printNotImplemented(__func__);
     return 0;
 }
+
+int sendClientMessage(enum MessageType messageType, char *message, int messageLength)
+{
+    (void)messageType;
+    (void)message;
+    (void)messageLength;
+    const int clientFd = fds[1].fd;
+    if (clientFd == -1)
+    {
+        printf("Client not running!\n");
+        return -1;
+    }
+    int totalLenghtSent = 0;
+    while (totalLenghtSent < messageLength)
+    {
+        ssize_t n = send(clientFd, message + totalLenghtSent, messageLength - totalLenghtSent, MSG_NOSIGNAL);
+        if (n == -1)
+        {
+            perror("send");
+            return -1;
+        }
+        totalLenghtSent += n;
+    }
+
+    return 0;
+}

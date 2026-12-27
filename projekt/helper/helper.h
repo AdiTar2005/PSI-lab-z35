@@ -1,5 +1,6 @@
 #pragma once
 #include <stdbool.h>
+#include "../protocol/protocol.h"
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
@@ -19,3 +20,4 @@ void readInputWithoutNewline(char *input, int inputSize);
 bool isCommand(enum Command command, char *input);
 void printInstructions(void);
 void trimNewline(char *str);
+int readConfig(int argc, char **argv, enum Mode *mode, int *port);

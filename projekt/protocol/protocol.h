@@ -8,4 +8,10 @@ enum MessageType
     END_SESSION = 0x03,
 };
 
+enum Mode
+{
+    MODE_SERVER,
+    MODE_CLIENT
+};
+
 int sendMessage(enum MessageType messageType, char *message, int messageLength);
