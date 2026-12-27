@@ -1,13 +1,13 @@
-#include <poll.h>
 #include "client.h"
 #include "../helper/helper.h"
-#include <unistd.h>
-#include <stdio.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
 #include <arpa/inet.h>
 #include <malloc.h>
 #include <memory.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <stdio.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #define DEFAULT_PORT 8080
 
@@ -97,7 +97,8 @@ int connectTo(char *ip, char *port)
     return 0;
 }
 
-int sendClientMessage(enum MessageType messageType, char *message, int messageLength)
+int sendClientMessage(enum MessageType messageType, char *message,
+                      int messageLength)
 {
     const int clientFd = fds[1].fd;
     if (clientFd == -1)
@@ -107,7 +108,8 @@ int sendClientMessage(enum MessageType messageType, char *message, int messageLe
     }
     const int totalLength = 5 + messageLength;
     unsigned char *data = malloc(sizeof *data * totalLength);
-    if (data == NULL) {
+    if (data == NULL)
+    {
         perror("malloc");
         return -1;
     }

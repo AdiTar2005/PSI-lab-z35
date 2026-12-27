@@ -1,7 +1,7 @@
 #pragma once
-#include <stdbool.h>
 #include "../protocol/protocol.h"
 #include <poll.h>
+#include <stdbool.h>
 
 int startServer(int *port);
 int closeServer(void);
@@ -11,4 +11,5 @@ struct pollfd *getServerFds(void);
 int getFdsSize(void);
 int acceptClient(void);
 void handleClients(void);
-int sendServerMessage(int toFdIndex,enum MessageType messageType, char *message, int messageLength);
+int sendServerMessage(int toFdIndex, enum MessageType messageType,
+                      char *message, int messageLength);

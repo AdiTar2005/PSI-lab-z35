@@ -1,6 +1,6 @@
 #pragma once
-#include <stdbool.h>
 #include "../protocol/protocol.h"
+#include <stdbool.h>
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"

@@ -1,13 +1,13 @@
+#include "client/client.h"
+#include "helper/helper.h"
+#include "protocol/protocol.h"
+#include "server/server.h"
+#include <malloc.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <signal.h>
-#include <malloc.h>
 #include <string.h>
-#include <poll.h>
-#include "protocol/protocol.h"
-#include "client/client.h"
-#include "server/server.h"
-#include "helper/helper.h"
 
 volatile sig_atomic_t running = 1;
 
@@ -97,8 +97,10 @@ int main(int argc, char **argv)
 
         if (isCommand(SEND, input))
         {
-            if (mode == MODE_SERVER) {
-                if (getFdsSize() == 2){
+            if (mode == MODE_SERVER)
+            {
+                if (getFdsSize() == 2)
+                {
                     printf("No connected clients!\n");
                     continue;
                 }
@@ -120,7 +122,9 @@ int main(int argc, char **argv)
                     continue;
                 }
                 sendServerMessage(clientId, MESSAGE, message, strlen(message));
-            } else {
+            }
+            else
+            {
                 printf("Contents: ");
                 readInputWithoutNewline(message, 256);
                 if (strlen(message) == 0)
@@ -130,7 +134,6 @@ int main(int argc, char **argv)
                 }
                 sendClientMessage(MESSAGE, message, strlen(message));
             }
-            
         }
         else if (isCommand(CLOSE, input))
         {

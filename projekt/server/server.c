@@ -1,13 +1,13 @@
 #include "server.h"
 #include "../helper/helper.h"
-#include <sys/socket.h>
-#include <stdio.h>
-#include <netinet/in.h>
 #include <arpa/inet.h>
-#include <unistd.h>
-#include <string.h>
-#include <poll.h>
 #include <malloc.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #define DEFAULT_PORT 8080
 #define LISTEN_QUEUE_SIZE 256
@@ -160,8 +160,8 @@ void handleClients(void)
     }
 }
 
-
-int sendServerMessage(int toFdIndex,enum MessageType messageType, char *message, int messageLength)
+int sendServerMessage(int toFdIndex, enum MessageType messageType,
+                      char *message, int messageLength)
 {
     if (!isServerRunning())
     {
@@ -177,7 +177,8 @@ int sendServerMessage(int toFdIndex,enum MessageType messageType, char *message,
 
     const int totalLength = 5 + messageLength;
     unsigned char *data = malloc(sizeof *data * totalLength);
-    if (data == NULL) {
+    if (data == NULL)
+    {
         perror("malloc");
         return -1;
     }
