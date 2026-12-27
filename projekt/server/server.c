@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <poll.h>
+#include <malloc.h>
 
 #define DEFAULT_PORT 8080
 #define LISTEN_QUEUE_SIZE 256
@@ -136,6 +137,10 @@ void handleClients(void)
 
         char buffer[1024];
         ssize_t n = recv(fds[i].fd, buffer, sizeof buffer, 0);
+        enum MessageType *type = malloc(sizeof *type * 1);
+        uint32_t *messageSize = malloc(sizeof *messageSize * 4);
+        memcpy(messageSize, buffer + 1, 4);
+        memcpy(type, buffer, 1);
         if (n <= 0)
         {
             close(fds[i].fd);
@@ -143,10 +148,52 @@ void handleClients(void)
             nfds--;
             printf("Client disconnected.\n");
         }
-        else
+        else if (n > 5)
         {
-            printf("%s\n", buffer + 5);
-            printf("Received %zd bytes.\n", n);
+            printf("%.*s\n", (int)(n - 5), buffer + 5);
         }
+        printf("Received %zd bytes.\n", n);
+        free(type);
+        free(messageSize);
     }
+}
+
+
+int sendServerMessage(int toFdIndex,enum MessageType messageType, char *message, int messageLength)
+{
+    if (!isServerRunning())
+    {
+        printf("Server not running!\n");
+        return -1;
+    }
+
+    if (toFdIndex != 0 && (toFdIndex < FIRST_CLIENT || toFdIndex >= nfds))
+    {
+        printf("Selected client not in range!\n");
+        return -1;
+    }
+
+    const int totalLength = 5 + messageLength;
+    unsigned char *data = malloc(sizeof *data * totalLength);
+    if (data == NULL) {
+        perror("malloc");
+        return -1;
+    }
+
+    uint32_t netLength = htonl(totalLength);
+    data[0] = messageType;
+    memcpy(data + 1, &netLength, 4);
+    memcpy(data + 5, message, messageLength);
+
+    int result = 0;
+    int first = (toFdIndex == 0) ? FIRST_CLIENT : toFdIndex;
+    int last = (toFdIndex == 0) ? nfds - 1 : toFdIndex;
+    for (int i = first; i <= last; i++)
+    {
+        if (sendMessage(fds[i].fd, data, totalLength) == -1)
+            result = -1;
+    }
+    (void)result;
+    free(data);
+    return 0;
 }

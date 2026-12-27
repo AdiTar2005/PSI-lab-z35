@@ -97,14 +97,39 @@ int main(int argc, char **argv)
 
         if (isCommand(SEND, input))
         {
-            printf("Contents: ");
-            readInputWithoutNewline(message, 256);
-            if (strlen(message) == 0)
-            {
-                printf("No message was provided.\n");
-                continue;
+            if (mode == MODE_SERVER) {
+                if (getFdsSize() == 2){
+                    printf("No connected clients!\n");
+                    continue;
+                }
+                printf("Send to:\n[0] All\n");
+
+                for (int i = 2; i < getFdsSize(); i++)
+                {
+                    printf("[%d] Client %d\n", i, i - 1);
+                }
+
+                fgets(input, 4, stdin); // MAX_CLIENTS = 256
+                int clientId = atoi(input);
+                printf("Contents: ");
+                readInputWithoutNewline(message, 256);
+                if (strlen(message) == 0)
+                {
+                    printf("No message was provided.\n");
+                    continue;
+                }
+                sendServerMessage(clientId, MESSAGE, message, strlen(message));
+            } else {
+                printf("Contents: ");
+                readInputWithoutNewline(message, 256);
+                if (strlen(message) == 0)
+                {
+                    printf("No message was provided.\n");
+                    continue;
+                }
+                sendClientMessage(MESSAGE, message, strlen(message));
             }
-            sendClientMessage(MESSAGE, message, strlen(message));
+            
         }
         else if (isCommand(CLOSE, input))
         {

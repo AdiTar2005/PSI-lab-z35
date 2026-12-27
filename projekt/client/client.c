@@ -79,6 +79,10 @@ int handleServer(void)
         return -1;
     }
 
+    if (n > 5)
+    {
+        printf("%.*s\n", (int)(n - 5), buffer + 5);
+    }
     printf("Received %zd bytes.\n", n);
     return 0;
 }
@@ -106,12 +110,11 @@ int sendClientMessage(enum MessageType messageType, char *message, int messageLe
         return -1;
     }
 
-    uint32_t netLength = htonl(totalLength);
+    uint32_t netLength = htonl(messageLength);
     data[0] = messageType;
     memcpy(data + 1, &netLength, 4);
     memcpy(data + 5, message, messageLength);
     int result = sendMessage(clientFd, data, totalLength);
-    (void)result;
     free(data);
-    return 0;
+    return result;
 }
