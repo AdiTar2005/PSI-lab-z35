@@ -150,9 +150,11 @@ void handleClients(void)
         }
         else if (n > 5)
         {
+            printf("--- MESSAGE FROM [CLIENT %d] ---\n", i - 1);
             printf("%.*s\n", (int)(n - 5), buffer + 5);
+            printf("--- END OF MESSAGE ---\n");
         }
-        printf("Received %zd bytes.\n", n);
+        // printf("Received %zd bytes.\n", n);
         free(type);
         free(messageSize);
     }

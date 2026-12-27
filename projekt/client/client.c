@@ -81,9 +81,11 @@ int handleServer(void)
 
     if (n > 5)
     {
+        printf("--- MESSAGE FROM SERVER ---\n");
         printf("%.*s\n", (int)(n - 5), buffer + 5);
+        printf("--- END OF MESSAGE ---\n");
     }
-    printf("Received %zd bytes.\n", n);
+    // printf("Received %zd bytes.\n", n);
     return 0;
 }
 

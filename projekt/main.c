@@ -106,10 +106,11 @@ int main(int argc, char **argv)
 
                 for (int i = 2; i < getFdsSize(); i++)
                 {
-                    printf("[%d] Client %d\n", i, i - 1);
+                    printf("[%d] Client %d\n", i - 1, i - 1);
                 }
 
                 fgets(input, 4, stdin); // MAX_CLIENTS = 256
+                input += 1;
                 int clientId = atoi(input);
                 printf("Contents: ");
                 readInputWithoutNewline(message, 256);
