@@ -1,11 +1,13 @@
-#include <poll.h>
 #include "client.h"
 #include "../helper/helper.h"
-#include <unistd.h>
+#include <arpa/inet.h>
+#include <malloc.h>
+#include <memory.h>
+#include <netinet/in.h>
+#include <poll.h>
 #include <stdio.h>
 #include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
+#include <unistd.h>
 
 #define DEFAULT_PORT 8080
 
@@ -68,16 +70,24 @@ int handleServer(void)
     if (fds[1].revents == 0)
         return 0;
 
-    char buffer[1024];
-    ssize_t n = recv(fds[1].fd, buffer, sizeof buffer, 0);
+    enum MessageType type;
+    uint32_t messageSize;
+    char message[1024];
+    int n = decodeMessage(fds[1].fd, &type, message, &messageSize);
     if (n <= 0)
     {
-        printf("Server disconnected.\n");
+        printf("--- SERVER DISCONNECTED ---\n");
         closeClient();
         return -1;
     }
 
-    printf("Received %zd bytes.\n", n);
+    if (n > 5)
+    {
+        printf("--- MESSAGE FROM SERVER ---\n");
+        printf("%.*s\n", n - 5, message);
+        printf("--- END OF MESSAGE ---\n\n");
+    }
+    // printf("Received %zd bytes.\n", n);
     return 0;
 }
 
@@ -89,28 +99,21 @@ int connectTo(char *ip, char *port)
     return 0;
 }
 
-int sendClientMessage(enum MessageType messageType, char *message, int messageLength)
+int sendClientMessage(enum MessageType messageType, char *message,
+                      int messageLength)
 {
-    (void)messageType;
-    (void)message;
-    (void)messageLength;
     const int clientFd = fds[1].fd;
     if (clientFd == -1)
     {
         printf("Client not running!\n");
         return -1;
     }
-    int totalLenghtSent = 0;
-    while (totalLenghtSent < messageLength)
-    {
-        ssize_t n = send(clientFd, message + totalLenghtSent, messageLength - totalLenghtSent, MSG_NOSIGNAL);
-        if (n == -1)
-        {
-            perror("send");
-            return -1;
-        }
-        totalLenghtSent += n;
-    }
+    const int totalLength = 5 + messageLength;
+    unsigned char *data = encodeMessage(messageType, message, messageLength);
+    if (data == NULL)
+        return -1;
 
-    return 0;
+    int result = sendMessage(clientFd, data, totalLength);
+    free(data);
+    return result;
 }

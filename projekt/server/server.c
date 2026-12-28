@@ -1,12 +1,13 @@
 #include "server.h"
 #include "../helper/helper.h"
-#include <sys/socket.h>
-#include <stdio.h>
-#include <netinet/in.h>
 #include <arpa/inet.h>
-#include <unistd.h>
-#include <string.h>
+#include <malloc.h>
+#include <netinet/in.h>
 #include <poll.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #define DEFAULT_PORT 8080
 #define LISTEN_QUEUE_SIZE 256
@@ -18,6 +19,8 @@ static struct pollfd fds[FIRST_CLIENT + MAX_CLIENTS] = {
     {.fd = -1, .events = POLLIN},
 };
 static int nfds = FIRST_CLIENT;
+static int clientIds[FIRST_CLIENT + MAX_CLIENTS];
+static int nextClientId = 1;
 
 bool isServerRunning(void)
 {
@@ -32,6 +35,21 @@ struct pollfd *getServerFds(void)
 int getFdsSize(void)
 {
     return nfds;
+}
+
+int getClientId(int fdIndex)
+{
+    return clientIds[fdIndex];
+}
+
+int getClientIndex(int clientId)
+{
+    for (int i = FIRST_CLIENT; i < nfds; i++)
+    {
+        if (clientIds[i] == clientId)
+            return i;
+    }
+    return -1;
 }
 
 int getServerSocket(void)
@@ -123,6 +141,8 @@ int acceptClient(void)
     fds[nfds].fd = client;
     fds[nfds].events = POLLIN;
     fds[nfds].revents = 0;
+    clientIds[nfds] = nextClientId++;
+    printf("--- [CLIENT %d] CONNECTED ---\n", clientIds[nfds]);
     nfds++;
     return 0;
 }
@@ -134,18 +154,57 @@ void handleClients(void)
         if (fds[i].revents == 0)
             continue;
 
-        char buffer[1024];
-        ssize_t n = recv(fds[i].fd, buffer, sizeof buffer, 0);
+        enum MessageType type;
+        uint32_t messageSize;
+        char message[1024];
+        int n = decodeMessage(fds[i].fd, &type, message, &messageSize);
+
         if (n <= 0)
         {
+            printf("--- [CLIENT %d] DISCONNECTED ---\n", clientIds[i]);
             close(fds[i].fd);
             fds[i] = fds[nfds - 1];
+            clientIds[i] = clientIds[nfds - 1];
             nfds--;
-            printf("Client disconnected.\n");
         }
-        else
+        else if (n > 5)
         {
-            printf("Received %zd bytes.\n", n);
+            printf("--- MESSAGE FROM [CLIENT %d] ---\n", clientIds[i]);
+            printf("%.*s\n", n - 5, message);
+            printf("--- END OF MESSAGE ---\n\n");
         }
+        // printf("Received %zd bytes.\n", n);
     }
+}
+
+int sendServerMessage(int toFdIndex, enum MessageType messageType,
+                      char *message, int messageLength)
+{
+    if (!isServerRunning())
+    {
+        printf("Server not running!\n");
+        return -1;
+    }
+
+    if (toFdIndex != 0 && (toFdIndex < FIRST_CLIENT || toFdIndex >= nfds))
+    {
+        printf("Selected client not in range!\n");
+        return -1;
+    }
+
+    const int totalLength = 5 + messageLength;
+    unsigned char *data = encodeMessage(messageType, message, messageLength);
+    if (data == NULL)
+        return -1;
+
+    int result = 0;
+    int first = (toFdIndex == 0) ? FIRST_CLIENT : toFdIndex;
+    int last = (toFdIndex == 0) ? nfds - 1 : toFdIndex;
+    for (int i = first; i <= last; i++)
+    {
+        if (sendMessage(fds[i].fd, data, totalLength) == -1)
+            result = -1;
+    }
+    free(data);
+    return result;
 }

@@ -1,13 +1,13 @@
+#include "client/client.h"
+#include "helper/helper.h"
+#include "protocol/protocol.h"
+#include "server/server.h"
+#include <malloc.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <signal.h>
-#include <malloc.h>
 #include <string.h>
-#include <poll.h>
-#include "protocol/protocol.h"
-#include "client/client.h"
-#include "server/server.h"
-#include "helper/helper.h"
 
 volatile sig_atomic_t running = 1;
 
@@ -42,14 +42,13 @@ int main(int argc, char **argv)
     char *input = malloc(sizeof *input * 256);
     char *message = malloc(sizeof *message * 256);
 
-    printInstructions();
-
     if (mode == MODE_SERVER)
     {
         if (startServer(&port) == -1)
         {
             return 1;
         };
+        printf("SERVER\n");
     }
     else if (mode == MODE_CLIENT)
     {
@@ -57,7 +56,11 @@ int main(int argc, char **argv)
         {
             return 1;
         }
+        printf("CLIENT\n");
     }
+    
+    printInstructions();
+    printf("--- WAITING FOR INPUT ---\n");
 
     struct pollfd *fds = (mode == MODE_CLIENT) ? getClientFds() : getServerFds();
 
@@ -94,14 +97,47 @@ int main(int argc, char **argv)
 
         if (isCommand(SEND, input))
         {
-            printf("Contents: ");
-            readInputWithoutNewline(message, 256);
-            if (strlen(message) == 0)
+            if (mode == MODE_SERVER)
             {
-                printf("No message was provided.\n");
-                continue;
+                if (getFdsSize() == 2)
+                {
+                    printf("No connected clients!\n");
+                    continue;
+                }
+                printf("Send to:\n[0] All\n");
+
+                for (int i = 2; i < getFdsSize(); i++)
+                {
+                    printf("[%d] Client %d\n", getClientId(i), getClientId(i));
+                }
+                readInputWithoutNewline(input, 256);
+                int clientId;
+                if (sscanf(input, "%d", &clientId) != 1)
+                {
+                    printf("Invalid client number!\n");
+                    continue;
+                }
+                int clientIndex = (clientId == 0) ? 0 : getClientIndex(clientId);
+                printf("Contents: ");
+                readInputWithoutNewline(message, 256);
+                if (strlen(message) == 0)
+                {
+                    printf("No message was provided.\n");
+                    continue;
+                }
+                sendServerMessage(clientIndex, MESSAGE, message, strlen(message));
             }
-            sendClientMessage(MESSAGE, message, strlen(message));
+            else
+            {
+                printf("Contents: ");
+                readInputWithoutNewline(message, 256);
+                if (strlen(message) == 0)
+                {
+                    printf("No message was provided.\n");
+                    continue;
+                }
+                sendClientMessage(MESSAGE, message, strlen(message));
+            }
         }
         else if (isCommand(CLOSE, input))
         {
@@ -119,6 +155,7 @@ int main(int argc, char **argv)
         {
             continue;
         }
+        printf("--- WAITING FOR INPUT ---\n");
     }
     printf("\n");
     printf("End!\n");
