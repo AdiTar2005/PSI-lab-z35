@@ -21,6 +21,7 @@ enum Command
 void printNotImplemented(const char *func);
 void readInputWithoutNewline(char *input, int inputSize);
 bool isCommand(enum Command command, char *input);
-void printInstructions(void);
+void printServerInstructions(void);
+void printClientInstructions(void);
 void trimNewline(char *str);
 int readConfig(int argc, char **argv, enum Mode *mode, int *port, int *maxClients);

@@ -10,12 +10,13 @@ enum AcceptResult
     ACCEPT_SERVER_FULL = -2,
 };
 
-int startServer(int *port, int *_customMaxClients);
+int startServer(int port, int *_customMaxClients);
 int closeServer(void);
 bool isServerRunning(void);
 int getServerSocket(void);
 struct pollfd *getServerFds(void);
 int getFdsSize(void);
+bool anyClientsConnected(void);
 int getClientId(int fdIndex);
 int getClientIndex(int clientId);
 enum AcceptResult acceptClient(void);
