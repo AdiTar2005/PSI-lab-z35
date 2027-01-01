@@ -19,6 +19,8 @@ void printInstructions(void)
 {
     printf("Available commands:\n");
     printf("%ssend%s - Send a message\n", BOLD, RESET);
+    printf("%sconnect%s - Connect to the server\n", BOLD, RESET);
+    printf("%sdisconnect%s - Disconnect from the server\n", BOLD, RESET);
     printf("%sclose%s - Close the application\n", BOLD, RESET);
 }
 
@@ -39,6 +41,14 @@ bool isCommand(enum Command command, char *input)
     else if (command == CLOSE)
     {
         return strcmp(input, "close") == 0;
+    }
+    else if (command == CONNECT)
+    {
+        return strcmp(input, "connect") == 0;
+    }
+    else if (command == DISCONNECT)
+    {
+        return strcmp(input, "disconnect") == 0;
     }
     else if (command == SERVER)
     {

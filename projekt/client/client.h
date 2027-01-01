@@ -4,6 +4,8 @@
 
 #define CLIENT_FDS_SIZE 2
 
+int connectToServer(int *PORT);
+int disconnectFromServer(void);
 int startClient(unsigned int p, unsigned int g, int *PORT);
 int closeClient();
 struct pollfd *getClientFds(void);
