@@ -290,9 +290,16 @@ int main(int argc, char **argv)
 
     setupSigintHandler();
 
-    int result = (mode == MODE_SERVER)
-                     ? runServer(port, (argc >= 4) ? &maxClients : NULL)
-                     : runClient(port);
+    int result;
+    if (mode == MODE_SERVER)
+    {
+        result = runServer(port, (argc >= 4) ? &maxClients : NULL);
+    }
+    else
+    {
+        result = runClient(port);
+    }
+
     if (result != 0)
     {
         return result;
