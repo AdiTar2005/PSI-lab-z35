@@ -18,6 +18,7 @@ static struct pollfd fds[FIRST_CLIENT + MAX_CLIENTS] = {
     {.fd = STDIN_FILENO, .events = POLLIN},
     {.fd = -1, .events = POLLIN},
 };
+static int customMaxClients = MAX_CLIENTS;
 static int nfds = FIRST_CLIENT;
 static int clientIds[FIRST_CLIENT + MAX_CLIENTS];
 static int nextClientId = 1;
@@ -62,7 +63,7 @@ void setServerSocket(int fd)
     fds[1].fd = fd;
 }
 
-int startServer(int *PORT)
+int startServer(int *PORT, int *_customMaxClients)
 {
     if (getServerSocket() != -1)
     {
@@ -71,6 +72,14 @@ int startServer(int *PORT)
     }
 
     int port = (PORT != NULL) ? *PORT : DEFAULT_PORT;
+
+    int maxClients = (_customMaxClients != NULL) ? *_customMaxClients : MAX_CLIENTS;
+    if (maxClients <= 0 || maxClients > MAX_CLIENTS)
+    {
+        printf("Max clients must be between 1 and %d.\n", MAX_CLIENTS);
+        return -1;
+    }
+    customMaxClients = maxClients;
 
     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
     setServerSocket(serverSocket);
@@ -125,26 +134,29 @@ int closeServer(void)
     return 0;
 }
 
-int acceptClient(void)
+static void addClient(int client)
 {
-    int client = accept(getServerSocket(), NULL, NULL);
-    if (client == -1)
-    {
-        perror("accept");
-        return -1;
-    }
-    if (nfds == FIRST_CLIENT + MAX_CLIENTS)
-    {
-        close(client);
-        return -1;
-    }
     fds[nfds].fd = client;
     fds[nfds].events = POLLIN;
     fds[nfds].revents = 0;
     clientIds[nfds] = nextClientId++;
-    printf("--- [CLIENT %d] CONNECTED ---\n", clientIds[nfds]);
     nfds++;
-    return 0;
+}
+
+enum AcceptResult acceptClient(void)
+{
+    int client = accept(getServerSocket(), NULL, NULL);
+    if (client == -1)
+    {
+        return ACCEPT_FAILED;
+    }
+    if (nfds == FIRST_CLIENT + customMaxClients)
+    {
+        close(client);
+        return ACCEPT_SERVER_FULL;
+    }
+    addClient(client);
+    return ACCEPT_OK;
 }
 
 void handleClients(void)

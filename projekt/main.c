@@ -26,13 +26,30 @@ void setInputCallback()
     sigaction(SIGINT, &sa, NULL);
 }
 
+static void tryAcceptClient(void)
+{
+    switch (acceptClient())
+    {
+    case ACCEPT_OK:
+        printf("--- [CLIENT %d] CONNECTED ---\n", getClientId(getFdsSize() - 1));
+        break;
+    case ACCEPT_SERVER_FULL:
+        printf("Client rejected: server is full.\n");
+        break;
+    case ACCEPT_FAILED:
+        perror("accept");
+        break;
+    }
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
     int port = 8080;
+    int maxClients = 0;
     enum Mode mode;
-    if (readConfig(argc, argv, &mode, &port) == -1)
+    if (readConfig(argc, argv, &mode, &port, &maxClients) == -1)
     {
         return -1;
     };
@@ -44,7 +61,7 @@ int main(int argc, char **argv)
 
     if (mode == MODE_SERVER)
     {
-        if (startServer(&port) == -1)
+        if (startServer(&port, (argc >= 4) ? &maxClients : NULL) == -1)
         {
             return 1;
         };
@@ -78,7 +95,7 @@ int main(int argc, char **argv)
 
             if (fds[1].revents & POLLIN)
             {
-                acceptClient();
+                tryAcceptClient();
             }
         }
         else if (handleServer() == -1)

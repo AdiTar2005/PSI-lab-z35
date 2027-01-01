@@ -56,7 +56,7 @@ void trimNewline(char *str)
     str[strcspn(str, "\n")] = '\0';
 }
 
-int readConfig(int argc, char **argv, enum Mode *mode, int *port)
+int readConfig(int argc, char **argv, enum Mode *mode, int *port, int *maxClients)
 {
     if (argc < 2)
     {
@@ -80,6 +80,10 @@ int readConfig(int argc, char **argv, enum Mode *mode, int *port)
     if (argc >= 3)
     {
         *port = atoi(argv[2]);
+    }
+    if (argc >= 4)
+    {
+        *maxClients = atoi(argv[3]);
     }
     return 0;
 }
