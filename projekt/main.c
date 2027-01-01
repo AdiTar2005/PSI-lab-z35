@@ -156,6 +156,34 @@ int main(int argc, char **argv)
                 sendClientMessage(MESSAGE, message, strlen(message));
             }
         }
+        else if (isCommand(CONNECT, input))
+        {
+            if (mode == MODE_SERVER)
+            {
+                if (startServer(&port, (argc >= 4) ? &maxClients : NULL) == 0)
+                {
+                    printf("Server started.\n");
+                }
+            }
+            else
+            {
+                connectToServer(&port);
+            }
+        }
+        else if (isCommand(DISCONNECT, input))
+        {
+            if (mode == MODE_SERVER)
+            {
+                if (closeServer() == 0)
+                {
+                    printf("Server stopped.\n");
+                }
+            }
+            else if (disconnectFromServer() == 0)
+            {
+                printf("Disconnected from server.\n");
+            }
+        }
         else if (isCommand(CLOSE, input))
         {
             if (mode == MODE_SERVER)

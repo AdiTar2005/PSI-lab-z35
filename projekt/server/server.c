@@ -67,7 +67,7 @@ int startServer(int *PORT, int *_customMaxClients)
 {
     if (getServerSocket() != -1)
     {
-        printf("Address already in use!");
+        printf("Server already running.\n");
         return -1;
     }
 

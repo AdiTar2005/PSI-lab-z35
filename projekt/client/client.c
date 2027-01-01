@@ -16,10 +16,13 @@ static struct pollfd fds[CLIENT_FDS_SIZE] = {
     {.fd = -1, .events = POLLIN},
 };
 
-int startClient(unsigned int p, unsigned int g, int *PORT)
+int connectToServer(int *PORT)
 {
-    (void)p;
-    (void)g;
+    if (fds[1].fd != -1)
+    {
+        printf("Already connected to server.\n");
+        return -1;
+    }
 
     int port = (PORT != NULL) ? *PORT : DEFAULT_PORT;
 
@@ -47,7 +50,15 @@ int startClient(unsigned int p, unsigned int g, int *PORT)
     return 0;
 }
 
-int closeClient()
+int startClient(unsigned int p, unsigned int g, int *PORT)
+{
+    (void)p;
+    (void)g;
+
+    return connectToServer(PORT);
+}
+
+int disconnectFromServer(void)
 {
     if (fds[1].fd == -1)
     {
@@ -58,6 +69,11 @@ int closeClient()
     close(fds[1].fd);
     fds[1].fd = -1;
     return 0;
+}
+
+int closeClient()
+{
+    return disconnectFromServer();
 }
 
 struct pollfd *getClientFds(void)

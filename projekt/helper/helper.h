@@ -11,6 +11,8 @@ enum Command
     START_CLIENT,
     CLOSE,
     SEND,
+    CONNECT,
+    DISCONNECT,
     SERVER,
     CLIENT,
 };
