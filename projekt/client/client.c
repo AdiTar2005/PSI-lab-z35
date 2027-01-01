@@ -14,6 +14,8 @@ static struct pollfd fds[CLIENT_FDS_SIZE] = {
     {.fd = -1, .events = POLLIN},
 };
 
+static struct MessageBuffer buffer;
+
 int connectToServer(int port)
 {
     if (fds[1].fd != -1)
@@ -42,6 +44,7 @@ int connectToServer(int port)
     }
 
     fds[1].fd = clientSocket;
+    buffer.received = 0;
     printf("Connected to server.\n");
     return 0;
 }
@@ -82,24 +85,25 @@ int handleServer(void)
     if (fds[1].revents == 0)
         return 0;
 
-    enum MessageType type;
-    uint32_t messageSize;
-    char message[1024];
-    int n = decodeMessage(fds[1].fd, &type, message, &messageSize);
-    if (n <= 0)
+    enum ReceiveResult result = receiveMessage(fds[1].fd, &buffer);
+    if (result == RECEIVE_CLOSED)
     {
         printf("--- SERVER DISCONNECTED ---\n");
         closeClient();
         return -1;
     }
 
-    if (n > 5)
+    if (result == RECEIVE_COMPLETE)
     {
-        printf("--- MESSAGE FROM SERVER ---\n");
-        printf("%.*s\n", n - 5, message);
-        printf("--- END OF MESSAGE ---\n\n");
+        int contentLength = buffer.received - HEADER_SIZE;
+        if (contentLength > 0)
+        {
+            printf("--- MESSAGE FROM SERVER ---\n");
+            printf("%.*s\n", contentLength, buffer.data + HEADER_SIZE);
+            printf("--- END OF MESSAGE ---\n\n");
+        }
+        buffer.received = 0;
     }
-    // printf("Received %zd bytes.\n", n);
     return 0;
 }
 

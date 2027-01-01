@@ -40,17 +40,40 @@ void *encodeMessage(enum MessageType messageType,
     return data;
 }
 
-int decodeMessage(int fd, enum MessageType *type, char *message, uint32_t *messageSize)
+static uint32_t getContentLength(struct MessageBuffer *buffer)
 {
-    unsigned char buffer[1024];
-    ssize_t n = recv(fd, buffer, sizeof buffer, 0);
-    if (n < 5)
-        return n;
-
     uint32_t netLength;
-    memcpy(&netLength, buffer + 1, 4);
-    *messageSize = ntohl(netLength);
-    *type = buffer[0];
-    memcpy(message, buffer + 5, n - 5);
-    return n;
+    memcpy(&netLength, buffer->data + 1, sizeof netLength);
+    return ntohl(netLength);
+}
+
+static uint32_t getNeededBytes(struct MessageBuffer *buffer)
+{
+    if (buffer->received < HEADER_SIZE)
+    {
+        return HEADER_SIZE;
+    }
+    return HEADER_SIZE + getContentLength(buffer);
+}
+
+enum ReceiveResult receiveMessage(int fd, struct MessageBuffer *buffer)
+{
+    uint32_t missing = getNeededBytes(buffer) - buffer->received;
+    ssize_t n = recv(fd, buffer->data + buffer->received, missing, 0);
+    if (n <= 0)
+    {
+        return RECEIVE_CLOSED;
+    }
+    buffer->received += n;
+
+    if (buffer->received >= HEADER_SIZE &&
+        getContentLength(buffer) > MESSAGE_BUFFER_SIZE - HEADER_SIZE)
+    {
+        return RECEIVE_CLOSED;
+    }
+    if (buffer->received < getNeededBytes(buffer))
+    {
+        return RECEIVE_INCOMPLETE;
+    }
+    return RECEIVE_COMPLETE;
 }

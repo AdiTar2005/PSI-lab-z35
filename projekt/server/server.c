@@ -20,6 +20,7 @@ static struct pollfd fds[FIRST_CLIENT + MAX_CLIENTS] = {
 static int customMaxClients = MAX_CLIENTS;
 static int nfds = FIRST_CLIENT;
 static int clientIds[FIRST_CLIENT + MAX_CLIENTS];
+static struct MessageBuffer buffers[FIRST_CLIENT + MAX_CLIENTS];
 static int nextClientId = 1;
 
 bool isServerRunning(void)
@@ -142,6 +143,7 @@ static void addClient(int client)
     fds[nfds].events = POLLIN;
     fds[nfds].revents = 0;
     clientIds[nfds] = nextClientId++;
+    buffers[nfds].received = 0;
     nfds++;
 }
 
@@ -150,6 +152,7 @@ static void removeClient(int fdIndex)
     close(fds[fdIndex].fd);
     fds[fdIndex] = fds[nfds - 1];
     clientIds[fdIndex] = clientIds[nfds - 1];
+    buffers[fdIndex] = buffers[nfds - 1];
     nfds--;
 }
 
@@ -187,23 +190,25 @@ void handleClients(void)
         if (fds[i].revents == 0)
             continue;
 
-        enum MessageType type;
-        uint32_t messageSize;
-        char message[1024];
-        int n = decodeMessage(fds[i].fd, &type, message, &messageSize);
+        struct MessageBuffer *buffer = &buffers[i];
+        enum ReceiveResult result = receiveMessage(fds[i].fd, buffer);
 
-        if (n <= 0)
+        if (result == RECEIVE_CLOSED)
         {
             printf("--- [CLIENT %d] DISCONNECTED ---\n", clientIds[i]);
             removeClient(i);
         }
-        else if (n > 5)
+        else if (result == RECEIVE_COMPLETE)
         {
-            printf("--- MESSAGE FROM [CLIENT %d] ---\n", clientIds[i]);
-            printf("%.*s\n", n - 5, message);
-            printf("--- END OF MESSAGE ---\n\n");
+            int contentLength = buffer->received - HEADER_SIZE;
+            if (contentLength > 0)
+            {
+                printf("--- MESSAGE FROM [CLIENT %d] ---\n", clientIds[i]);
+                printf("%.*s\n", contentLength, buffer->data + HEADER_SIZE);
+                printf("--- END OF MESSAGE ---\n\n");
+            }
+            buffer->received = 0;
         }
-        // printf("Received %zd bytes.\n", n);
     }
 }
 
