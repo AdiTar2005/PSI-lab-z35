@@ -33,5 +33,4 @@ enum ReceiveResult
 
 int sendMessage(int fd, void *data, int dataLength);
 void *encodeMessage(enum MessageType messageType, char *message, int messageLength);
-int decodeMessage(int fd, enum MessageType *type, char *message, uint32_t *messageSize);
 enum ReceiveResult receiveMessage(int fd, struct MessageBuffer *buffer);

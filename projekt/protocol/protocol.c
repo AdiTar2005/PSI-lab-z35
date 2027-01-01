@@ -40,21 +40,6 @@ void *encodeMessage(enum MessageType messageType,
     return data;
 }
 
-int decodeMessage(int fd, enum MessageType *type, char *message, uint32_t *messageSize)
-{
-    unsigned char buffer[1024];
-    ssize_t n = recv(fd, buffer, sizeof buffer, 0);
-    if (n < 5)
-        return n;
-
-    uint32_t netLength;
-    memcpy(&netLength, buffer + 1, 4);
-    *messageSize = ntohl(netLength);
-    *type = buffer[0];
-    memcpy(message, buffer + 5, n - 5);
-    return n;
-}
-
 static uint32_t getContentLength(struct MessageBuffer *buffer)
 {
     uint32_t netLength;
