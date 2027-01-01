@@ -60,7 +60,7 @@ Komunikat ten wysyłany jest jako odpowiedź serwera na chęć inicjalizacji po�
 Komunikat ten dla klienta chcącego dopiero nawiązać połączenie stanowi odpowiedź pozwalającą otrzymać wartość publiczną serwera B i wyznaczyć wspólny klucz.
 
 ### EndSession
-Typ **0x03**
+Typ **0x04**
 Komunikat ten wysyłany jest jako chęć zakończenia połączenia. Może być on wysyłany przez dowolną ze stron.
 
 Treść komunikatu EndSession w przeciwieństwie do ClientHello oraz ServerHello jest zaszyfrowana i wymaga zdeszyfrowania przez odbiorcę.
