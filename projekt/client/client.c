@@ -9,22 +9,18 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#define DEFAULT_PORT 8080
-
 static struct pollfd fds[CLIENT_FDS_SIZE] = {
     {.fd = STDIN_FILENO, .events = POLLIN},
     {.fd = -1, .events = POLLIN},
 };
 
-int connectToServer(int *PORT)
+int connectToServer(int port)
 {
     if (fds[1].fd != -1)
     {
         printf("Already connected to server.\n");
         return -1;
     }
-
-    int port = (PORT != NULL) ? *PORT : DEFAULT_PORT;
 
     int clientSocket = socket(AF_INET, SOCK_STREAM, 0);
     if (clientSocket == -1)
@@ -50,12 +46,12 @@ int connectToServer(int *PORT)
     return 0;
 }
 
-int startClient(unsigned int p, unsigned int g, int *PORT)
+int startClient(unsigned int p, unsigned int g, int port)
 {
     (void)p;
     (void)g;
 
-    return connectToServer(PORT);
+    return connectToServer(port);
 }
 
 int disconnectFromServer(void)

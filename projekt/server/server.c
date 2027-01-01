@@ -9,7 +9,6 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#define DEFAULT_PORT 8080
 #define LISTEN_QUEUE_SIZE 256
 #define MAX_CLIENTS 256
 #define FIRST_CLIENT 2
@@ -38,6 +37,11 @@ int getFdsSize(void)
     return nfds;
 }
 
+bool anyClientsConnected(void)
+{
+    return nfds > FIRST_CLIENT;
+}
+
 int getClientId(int fdIndex)
 {
     return clientIds[fdIndex];
@@ -63,15 +67,13 @@ void setServerSocket(int fd)
     fds[1].fd = fd;
 }
 
-int startServer(int *PORT, int *_customMaxClients)
+int startServer(int port, int *_customMaxClients)
 {
     if (getServerSocket() != -1)
     {
         printf("Server already running.\n");
         return -1;
     }
-
-    int port = (PORT != NULL) ? *PORT : DEFAULT_PORT;
 
     int maxClients = (_customMaxClients != NULL) ? *_customMaxClients : MAX_CLIENTS;
     if (maxClients <= 0 || maxClients > MAX_CLIENTS)

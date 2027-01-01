@@ -15,14 +15,28 @@ void readInputWithoutNewline(char *input, int inputSize)
     trimNewline(input);
 }
 
-void printInstructions(void)
+static void printCommand(const char *name, const char *description)
+{
+    printf("%s%s%s - %s\n", BOLD, name, RESET, description);
+}
+
+void printServerInstructions(void)
 {
     printf("Available commands:\n");
-    printf("%ssend%s - Send a message\n", BOLD, RESET);
-    printf("%sconnect%s - Connect to the server\n", BOLD, RESET);
-    printf("%sdisconnect%s - Disconnect from the server\n", BOLD, RESET);
-    printf("%skick%s - Disconnect a selected client (server only)\n", BOLD, RESET);
-    printf("%sclose%s - Close the application\n", BOLD, RESET);
+    printCommand("send", "Send a message to one or all clients");
+    printCommand("kick", "Disconnect a selected client");
+    printCommand("connect", "Start the server");
+    printCommand("disconnect", "Disconnect all clients and stop the server");
+    printCommand("close", "Close the application");
+}
+
+void printClientInstructions(void)
+{
+    printf("Available commands:\n");
+    printCommand("send", "Send a message to the server");
+    printCommand("connect", "Connect to the server");
+    printCommand("disconnect", "Disconnect from the server");
+    printCommand("close", "Close the application");
 }
 
 bool isCommand(enum Command command, char *input)
