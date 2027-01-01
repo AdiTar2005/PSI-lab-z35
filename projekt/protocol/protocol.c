@@ -54,3 +54,41 @@ int decodeMessage(int fd, enum MessageType *type, char *message, uint32_t *messa
     memcpy(message, buffer + 5, n - 5);
     return n;
 }
+
+static uint32_t getContentLength(struct MessageBuffer *buffer)
+{
+    uint32_t netLength;
+    memcpy(&netLength, buffer->data + 1, sizeof netLength);
+    return ntohl(netLength);
+}
+
+static uint32_t getNeededBytes(struct MessageBuffer *buffer)
+{
+    if (buffer->received < HEADER_SIZE)
+    {
+        return HEADER_SIZE;
+    }
+    return HEADER_SIZE + getContentLength(buffer);
+}
+
+enum ReceiveResult receiveMessage(int fd, struct MessageBuffer *buffer)
+{
+    uint32_t missing = getNeededBytes(buffer) - buffer->received;
+    ssize_t n = recv(fd, buffer->data + buffer->received, missing, 0);
+    if (n <= 0)
+    {
+        return RECEIVE_CLOSED;
+    }
+    buffer->received += n;
+
+    if (buffer->received >= HEADER_SIZE &&
+        getContentLength(buffer) > MESSAGE_BUFFER_SIZE - HEADER_SIZE)
+    {
+        return RECEIVE_CLOSED;
+    }
+    if (buffer->received < getNeededBytes(buffer))
+    {
+        return RECEIVE_INCOMPLETE;
+    }
+    return RECEIVE_COMPLETE;
+}
