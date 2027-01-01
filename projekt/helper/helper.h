@@ -13,6 +13,7 @@ enum Command
     SEND,
     CONNECT,
     DISCONNECT,
+    KICK,
     SERVER,
     CLIENT,
 };

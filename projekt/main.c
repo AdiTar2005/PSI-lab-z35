@@ -42,6 +42,21 @@ static void tryAcceptClient(void)
     }
 }
 
+static int readClientId(char *input, int *clientId)
+{
+    for (int i = 2; i < getFdsSize(); i++)
+    {
+        printf("[%d] Client %d\n", getClientId(i), getClientId(i));
+    }
+    readInputWithoutNewline(input, 256);
+    if (sscanf(input, "%d", clientId) != 1)
+    {
+        printf("Invalid client number!\n");
+        return -1;
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -123,15 +138,9 @@ int main(int argc, char **argv)
                 }
                 printf("Send to:\n[0] All\n");
 
-                for (int i = 2; i < getFdsSize(); i++)
-                {
-                    printf("[%d] Client %d\n", getClientId(i), getClientId(i));
-                }
-                readInputWithoutNewline(input, 256);
                 int clientId;
-                if (sscanf(input, "%d", &clientId) != 1)
+                if (readClientId(input, &clientId) == -1)
                 {
-                    printf("Invalid client number!\n");
                     continue;
                 }
                 int clientIndex = (clientId == 0) ? 0 : getClientIndex(clientId);
@@ -182,6 +191,30 @@ int main(int argc, char **argv)
             else if (disconnectFromServer() == 0)
             {
                 printf("Disconnected from server.\n");
+            }
+        }
+        else if (isCommand(KICK, input))
+        {
+            if (mode == MODE_CLIENT)
+            {
+                printf("Only the server can kick clients.\n");
+                continue;
+            }
+            if (getFdsSize() == 2)
+            {
+                printf("No connected clients!\n");
+                continue;
+            }
+            printf("Kick:\n");
+
+            int clientId;
+            if (readClientId(input, &clientId) == -1)
+            {
+                continue;
+            }
+            if (kickClient(getClientIndex(clientId)) == 0)
+            {
+                printf("--- [CLIENT %d] KICKED ---\n", clientId);
             }
         }
         else if (isCommand(CLOSE, input))
