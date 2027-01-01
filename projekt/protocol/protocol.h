@@ -1,6 +1,9 @@
 #pragma once
 #include <inttypes.h>
 
+#define HEADER_SIZE 5
+#define MESSAGE_BUFFER_SIZE 1024
+
 enum MessageType
 {
     MESSAGE = 0x00,
@@ -13,6 +16,12 @@ enum Mode
 {
     MODE_SERVER,
     MODE_CLIENT
+};
+
+struct MessageBuffer
+{
+    unsigned char data[MESSAGE_BUFFER_SIZE];
+    uint32_t received;
 };
 
 int sendMessage(int fd, void *data, int dataLength);
