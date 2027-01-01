@@ -28,6 +28,11 @@ void setInputCallback()
     sigaction(SIGINT, &sa, NULL);
 }
 
+static void printPrompt(void)
+{
+    printf("--- WAITING FOR INPUT ---\n");
+}
+
 static void tryAcceptClient(void)
 {
     switch (acceptClient())
@@ -177,7 +182,7 @@ static bool handleServerCommand(char *input, int port, int *maxClients)
     {
         return true;
     }
-    printf("--- WAITING FOR INPUT ---\n");
+    printPrompt();
     return true;
 }
 
@@ -204,7 +209,7 @@ static bool handleClientCommand(char *input, int port)
     {
         return true;
     }
-    printf("--- WAITING FOR INPUT ---\n");
+    printPrompt();
     return true;
 }
 
@@ -216,7 +221,7 @@ static int runServer(int port, int *maxClients)
     }
     printf("SERVER\n");
     printServerInstructions();
-    printf("--- WAITING FOR INPUT ---\n");
+    printPrompt();
 
     struct pollfd *fds = getServerFds();
     char input[INPUT_SIZE];
@@ -249,7 +254,7 @@ static int runClient(int port)
     }
     printf("CLIENT\n");
     printClientInstructions();
-    printf("--- WAITING FOR INPUT ---\n");
+    printPrompt();
 
     struct pollfd *fds = getClientFds();
     char input[INPUT_SIZE];
