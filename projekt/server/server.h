@@ -20,5 +20,6 @@ int getClientId(int fdIndex);
 int getClientIndex(int clientId);
 enum AcceptResult acceptClient(void);
 void handleClients(void);
+int kickClient(int fdIndex);
 int sendServerMessage(int toFdIndex, enum MessageType messageType,
                       char *message, int messageLength);

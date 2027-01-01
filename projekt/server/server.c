@@ -143,6 +143,25 @@ static void addClient(int client)
     nfds++;
 }
 
+static void removeClient(int fdIndex)
+{
+    close(fds[fdIndex].fd);
+    fds[fdIndex] = fds[nfds - 1];
+    clientIds[fdIndex] = clientIds[nfds - 1];
+    nfds--;
+}
+
+int kickClient(int fdIndex)
+{
+    if (fdIndex < FIRST_CLIENT || fdIndex >= nfds)
+    {
+        printf("Selected client not in range!\n");
+        return -1;
+    }
+    removeClient(fdIndex);
+    return 0;
+}
+
 enum AcceptResult acceptClient(void)
 {
     int client = accept(getServerSocket(), NULL, NULL);
@@ -174,10 +193,7 @@ void handleClients(void)
         if (n <= 0)
         {
             printf("--- [CLIENT %d] DISCONNECTED ---\n", clientIds[i]);
-            close(fds[i].fd);
-            fds[i] = fds[nfds - 1];
-            clientIds[i] = clientIds[nfds - 1];
-            nfds--;
+            removeClient(i);
         }
         else if (n > 5)
         {
