@@ -19,7 +19,7 @@ void stop(int sig)
     running = 0;
 }
 
-void setInputCallback()
+void setupSigintHandler()
 {
     struct sigaction sa = {0};
     sa.sa_handler = stop;
@@ -288,7 +288,7 @@ int main(int argc, char **argv)
         return -1;
     }
 
-    setInputCallback();
+    setupSigintHandler();
 
     int result = (mode == MODE_SERVER)
                      ? runServer(port, (argc >= 4) ? &maxClients : NULL)
